@@ -203,10 +203,13 @@ public class ApplicationService {
     }
 
     private ApplicationListItem toListItem(ApplicationEntity app, ApplicationScoreEntity score) {
-        String resumeLabel = app.getResume().getLabel();
-        String resumeFilename = app.getResume().getOriginalFilename();
-        String resumeName = (resumeLabel == null || resumeLabel.isBlank() || "default".equals(resumeLabel))
-                ? resumeFilename : resumeLabel;
+        ResumeEntity resume = app.getResume();
+        String resumeName = null;
+        if (resume != null) {
+            String resumeLabel = resume.getLabel();
+            resumeName = (resumeLabel == null || resumeLabel.isBlank() || "default".equals(resumeLabel))
+                    ? resume.getOriginalFilename() : resumeLabel;
+        }
         return new ApplicationListItem(
                 app.getId(),
                 app.getJob().getId(),
@@ -217,7 +220,7 @@ public class ApplicationService {
                 score != null ? score.getPercentile() : null,
                 score != null ? score.getApplicantCount() : 0,
                 app.getAppliedAt(),
-                app.getResume().getId(),
+                resume != null ? resume.getId() : null,
                 resumeName,
                 app.getDeadline(),
                 app.getNotes()

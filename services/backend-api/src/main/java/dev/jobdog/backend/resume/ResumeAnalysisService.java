@@ -80,8 +80,15 @@ public class ResumeAnalysisService {
         String resumeText = pdfTextExtractor.extractText(pdfBytes);
         String truncated = resumeText.substring(0, Math.min(resumeText.length(), 5000));
 
-        String aiResponse = callOpenAi(buildAnalysisPrompt(truncated, resolvedLevel, resolvedRole), 4000);
-        return parseAndSaveAnalysis(resume, resolvedLevel, resolvedRole, aiResponse);
+        String prompt = buildAnalysisPrompt(truncated, resolvedLevel, resolvedRole);
+        try {
+            return parseAndSaveAnalysis(resume, resolvedLevel, resolvedRole, callOpenAi(prompt, 5000));
+        } catch (MalformedAnalysisException first) {
+            // The model occasionally emits broken JSON (trailing commas, a cut-off tail). One retry
+            // almost always comes back clean, and it is cheaper than making the user click again.
+            log.warn("Analysis JSON was malformed, retrying once");
+            return parseAndSaveAnalysis(resume, resolvedLevel, resolvedRole, callOpenAi(prompt, 5000));
+        }
     }
 
     private byte[] fetchResumeBytes(ResumeEntity resume) {
@@ -115,7 +122,7 @@ public class ResumeAnalysisService {
         try {
             // Strip markdown code fences if present
             String json = stripCodeFences(aiResponse);
-            JsonNode root = objectMapper.readTree(json);
+            JsonNode root = LENIENT_JSON.readTree(json);
 
             ResumeAnalysisEntity entity = new ResumeAnalysisEntity();
             entity.setResume(resume);
@@ -189,7 +196,7 @@ public class ResumeAnalysisService {
             return analysisRepository.save(entity);
         } catch (Exception e) {
             log.error("Failed to parse analysis response: {}", aiResponse, e);
-            throw new RuntimeException("Failed to parse AI analysis response. Please try again.", e);
+            throw new MalformedAnalysisException(e);
         }
     }
 
@@ -205,6 +212,18 @@ public class ResumeAnalysisService {
             if (!recommendsSummarySection(n.asText())) result.add(n.asText());
         });
         return result;
+    }
+
+    // Tolerates the usual model slips: trailing commas and raw control characters inside strings.
+    private static final ObjectMapper LENIENT_JSON = new ObjectMapper()
+            .configure(com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_TRAILING_COMMA.mappedFeature(), true)
+            .configure(com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS.mappedFeature(), true);
+
+    /** The model returned something that is not parseable analysis JSON. */
+    static class MalformedAnalysisException extends RuntimeException {
+        MalformedAnalysisException(Throwable cause) {
+            super("Failed to parse AI analysis response. Please try again.", cause);
+        }
     }
 
     // Summary/objective sections are not wanted in this grader's advice (the prompt says so;

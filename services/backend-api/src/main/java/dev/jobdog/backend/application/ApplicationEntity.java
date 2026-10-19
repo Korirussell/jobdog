@@ -27,8 +27,9 @@ public class ApplicationEntity extends BaseEntity {
     @JoinColumn(name = "job_id", nullable = false)
     private JobEntity job;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "resume_id", nullable = false)
+    /** Null once the resume has been deleted; the application itself is kept. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "resume_id")
     private ResumeEntity resume;
 
     @Enumerated(EnumType.STRING)

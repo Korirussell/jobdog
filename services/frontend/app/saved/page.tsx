@@ -75,13 +75,13 @@ export default function SavedPage() {
               NO_SAVED_JOBS.TXT
             </p>
             <p className="text-sm text-text-tertiary">
-              Save jobs from the conveyor belt or job listings
+              Tap the bookmark on any job in the list to save it here
             </p>
           </div>
         ) : (
           <div>
             {savedJobs.map((job) => (
-              <div key={job.jobId} className="group relative">
+              <div key={job.jobId}>
                 <JobListRow
                   jobId={job.jobId}
                   company={job.company}
@@ -92,13 +92,12 @@ export default function SavedPage() {
                   addedAt={job.savedAt}
                   jobStatus={job.jobStatus}
                   applyUrl={job.applyUrl}
+                  detailHref={`/jobs/${job.jobId}`}
+                  onApply={() => window.open(job.applyUrl, '_blank', 'noopener,noreferrer')}
+                  // The row's own bookmark is the unsave control: same button, same place as on the main list.
+                  isSaved
+                  onSave={(jobId, save) => { if (!save) handleUnsave(jobId); }}
                 />
-                <button
-                  onClick={() => handleUnsave(job.jobId)}
-                  className="absolute right-4 top-4 border-2 border-black/20 bg-white px-2 py-1 font-mono text-xs font-bold text-danger opacity-0 transition-opacity group-hover:opacity-100 hover:border-danger hover:bg-danger/10"
-                >
-                  UNSAVE
-                </button>
               </div>
             ))}
           </div>

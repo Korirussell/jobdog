@@ -56,18 +56,15 @@ class ResumeServiceDeleteTest {
     }
 
     @Test
-    void deleteResume_rejectsWhenResumeHasApplications() {
-        when(applicationRepository.findByResume_Id(resumeId)).thenReturn(List.of(new ApplicationEntity()));
+    void deleteResume_detachesApplicationsInsteadOfBlocking() {
+        resumeService.deleteResume(resumeId, userId);
 
-        assertThrows(ResumeInUseException.class, () -> resumeService.deleteResume(resumeId, userId));
-
-        verify(resumeRepository, never()).delete(any());
+        verify(applicationRepository).detachResume(resumeId);
+        verify(resumeRepository).delete(resume);
     }
 
     @Test
     void deleteResume_cascadesDependentRowsThenDeletesResume() {
-        when(applicationRepository.findByResume_Id(resumeId)).thenReturn(List.of());
-
         resumeService.deleteResume(resumeId, userId);
 
         verify(resumeAnalysisRepository).deleteByResume_Id(resumeId);

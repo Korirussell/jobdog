@@ -150,11 +150,8 @@ public class ResumeService {
             throw new IllegalArgumentException("Resume does not belong to user");
         }
 
-        long applicationCount = applicationRepository.findByResume_Id(resumeId).size();
-        if (applicationCount > 0) {
-            throw new ResumeInUseException(
-                    "Resume is attached to " + applicationCount + " application(s); remove those first");
-        }
+        // Applications are a record of where you applied, so they stay; they just lose the resume link.
+        applicationRepository.detachResume(resumeId);
 
         resumeAnalysisRepository.deleteByResume_Id(resumeId);
         roastHistoryRepository.deleteByResume_Id(resumeId);
