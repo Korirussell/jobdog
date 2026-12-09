@@ -149,7 +149,7 @@ func main() {
 			log.Info().Int64("count", closed).Msg("Closed duplicate active jobs")
 		}
 
-		if purged, err := jobRepo.PurgeOldClosedJobs(90 * 24 * time.Hour); err != nil {
+		if purged, err := jobRepo.PurgeOldClosedJobs(30 * 24 * time.Hour); err != nil {
 			log.Error().Err(err).Msg("Failed to purge old closed jobs")
 		} else {
 			log.Info().Int64("count", purged).Msg("Purged old closed jobs")

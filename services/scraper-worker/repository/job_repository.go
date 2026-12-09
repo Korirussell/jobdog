@@ -261,31 +261,71 @@ func (r *JobRepository) CloseDuplicateActiveJobs() (int64, error) {
 	return result.RowsAffected()
 }
 
+// purgeBatchSize bounds how many jobs one purge transaction deletes, so the
+// first run against a large backlog is many short transactions rather than one
+// long one holding locks on `jobs` while the site reads from it.
+const purgeBatchSize = 5000
+
 // PurgeOldClosedJobs hard-deletes CLOSED jobs whose scraped_at is older than the
 // cutoff, to keep the jobs table from growing forever. It never deletes a job that
-// a user has real history tied to (an application, or a saved-jobs bookmark) —
-// those are excluded from the candidate set entirely, regardless of age. For the
-// remaining candidates, purely-derived/computed child rows (job requirement
-// profiles, roast history, resume-job fit results, ghost reports) are cascaded
-// away first since they have no independent value once the job itself is gone,
-// then the jobs themselves are deleted. Everything runs in a single transaction so
-// a job is never deleted with orphaned children, or vice versa. Returns the count
-// of jobs actually deleted (not child rows).
+// a user has real history tied to (an application, or a saved-jobs bookmark) or
+// that a benchmark points at — those are excluded from the candidate set entirely,
+// regardless of age. For the remaining candidates, purely-derived child rows (job
+// requirement profiles, roast history, ghost reports) are deleted first since they
+// have no independent value once the job itself is gone, then the jobs themselves.
+// job_reports goes with its job by ON DELETE CASCADE; job_snapshots deliberately
+// does not (V28), because that history is the trend layer's input.
+//
+// Runs in batches, each its own transaction, so a job is never deleted with
+// orphaned children or vice versa. Returns the count of jobs deleted.
 func (r *JobRepository) PurgeOldClosedJobs(olderThan time.Duration) (int64, error) {
-	cutoff := time.Now().Add(-olderThan)
+	// Deleting a job while job_snapshots still cascades from it would destroy
+	// history that cannot be rebuilt. The scraper can start before the backend
+	// has applied V28, so check rather than assume.
+	var cascades bool
+	if err := r.db.QueryRow(`
+		SELECT EXISTS (
+			SELECT 1 FROM pg_constraint
+			WHERE conrelid = 'job_snapshots'::regclass AND confrelid = 'jobs'::regclass AND contype = 'f'
+		)
+	`).Scan(&cascades); err != nil {
+		return 0, fmt.Errorf("checking job_snapshots foreign key: %w", err)
+	}
+	if cascades {
+		return 0, fmt.Errorf("job_snapshots still references jobs (migration V28 not applied); refusing to purge and lose snapshot history")
+	}
 
+	cutoff := time.Now().Add(-olderThan)
+	var total int64
+	for {
+		n, err := r.purgeClosedJobsBatch(cutoff)
+		total += n
+		if err != nil {
+			return total, err
+		}
+		if n < purgeBatchSize {
+			return total, nil
+		}
+	}
+}
+
+func (r *JobRepository) purgeClosedJobsBatch(cutoff time.Time) (int64, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return 0, fmt.Errorf("beginning purge transaction: %w", err)
 	}
 	defer tx.Rollback()
 
+	// NOT EXISTS rather than NOT IN: benchmark_jobs.job_id is nullable, and a
+	// single NULL makes "id NOT IN (...)" false for every row.
 	rows, err := tx.Query(`
-		SELECT id FROM jobs
-		WHERE status = 'CLOSED' AND scraped_at < $1
-		AND id NOT IN (SELECT DISTINCT job_id FROM applications)
-		AND id NOT IN (SELECT DISTINCT job_id FROM saved_jobs)
-	`, cutoff)
+		SELECT j.id FROM jobs j
+		WHERE j.status = 'CLOSED' AND j.scraped_at < $1
+		AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.job_id = j.id)
+		AND NOT EXISTS (SELECT 1 FROM saved_jobs s WHERE s.job_id = j.id)
+		AND NOT EXISTS (SELECT 1 FROM benchmark_jobs b WHERE b.job_id = j.id)
+		LIMIT $2
+	`, cutoff, purgeBatchSize)
 	if err != nil {
 		return 0, fmt.Errorf("selecting purge candidates: %w", err)
 	}
@@ -316,9 +356,6 @@ func (r *JobRepository) PurgeOldClosedJobs(olderThan time.Duration) (int64, erro
 	}
 	if _, err := tx.Exec(`DELETE FROM roast_history WHERE job_id = ANY($1)`, idArray); err != nil {
 		return 0, fmt.Errorf("purging roast_history for candidate jobs: %w", err)
-	}
-	if _, err := tx.Exec(`DELETE FROM resume_job_fits WHERE job_id = ANY($1)`, idArray); err != nil {
-		return 0, fmt.Errorf("purging resume_job_fits for candidate jobs: %w", err)
 	}
 	if _, err := tx.Exec(`DELETE FROM ghost_reports WHERE job_id = ANY($1)`, idArray); err != nil {
 		return 0, fmt.Errorf("purging ghost_reports for candidate jobs: %w", err)
