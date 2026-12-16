@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import { createJobMetadataDescription, fetchJob, getSiteUrl } from '@/lib/public-jobs';
+import { buildJobPostingSchema, serializeJsonLd } from '@/lib/job-posting-schema';
 import JobDetailApplyButton from './JobDetailApplyButton';
 
 export const revalidate = 300;
@@ -77,9 +78,16 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
 
   const postedLabel = formatDate(job.postedAt);
   const scrapedLabel = formatDate(job.scrapedAt);
+  const jobPostingSchema = buildJobPostingSchema(job, getSiteUrl(`/jobs/${job.jobId}`));
 
   return (
     <div className="min-h-screen bg-white">
+      {jobPostingSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jobPostingSchema) }}
+        />
+      )}
       <TopBar />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <div className="mb-6">
