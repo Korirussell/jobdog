@@ -1,0 +1,47 @@
+# Production uptime check. A failed scheduled run makes GitHub email the
+# repo owner, which is the alerting: no third-party account needed.
+# Catches the outages we've actually had: site/API unreachable, the TLS
+# certificate running out, and the scraper silently stopping.
+name: uptime
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Frontend responds
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 20 --retry-all-errors --max-time 20 https://jobdog.dev/)
+          echo "jobdog.dev -> $code"
+          [ "$code" = "200" ] || { echo "::error::jobdog.dev returned $code"; exit 1; }
+
+      - name: API healthy
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 20 --retry-all-errors --max-time 20 https://api.jobdog.dev/actuator/health)
+          echo "api health -> $code"
+          [ "$code" = "200" ] || { echo "::error::API health returned $code"; exit 1; }
+
+      - name: API certificate not close to expiry
+        run: |
+          end=$(echo | openssl s_client -connect api.jobdog.dev:443 -servername api.jobdog.dev 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+          echo "certificate expires $end ($days days)"
+          [ "$days" -ge 14 ] || { echo "::error::api.jobdog.dev certificate expires in $days days; renewal is failing"; exit 1; }
+
+      - name: Scraper still adding jobs
+        run: |
+          newest=$(curl -s --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 'https://api.jobdog.dev/api/v1/jobs?size=50' \
+            | grep -o '"addedAt":"[^"]*"' | cut -d'"' -f4 | sort -r | head -1)
+          [ -n "$newest" ] || { echo "::error::could not read jobs from the API"; exit 1; }
+          hours=$(( ($(date +%s) - $(date -d "$newest" +%s)) / 3600 ))
+          echo "newest job added $newest ($hours h ago)"
+          [ "$hours" -lt 48 ] || { echo "::error::no new jobs in $hours hours; the scraper may be down"; exit 1; }
