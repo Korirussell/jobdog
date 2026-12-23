@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 interface PaginationProps {
   // Zero-based, matching the ?page= URL parameter.
   page: number;
@@ -36,9 +38,9 @@ export default function Pagination({ page, totalPages, hrefFor }: PaginationProp
   return (
     <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-1.5 border-t border-black/8 py-6 pb-20">
       {hasPrev ? (
-        <a href={hrefFor(page - 1)} rel="prev" className={`${baseButton} border-black/20 bg-white hover:border-black/40`}>
+        <Link href={hrefFor(page - 1)} rel="prev" className={`${baseButton} border-black/20 bg-white hover:border-black/40`}>
           ← Prev
-        </a>
+        </Link>
       ) : (
         <span className={`${baseButton} cursor-not-allowed border-black/10 text-text-tertiary opacity-50`}>← Prev</span>
       )}
@@ -55,16 +57,16 @@ export default function Pagination({ page, totalPages, hrefFor }: PaginationProp
             {item + 1}
           </span>
         ) : (
-          <a key={item} href={hrefFor(item)} className={`${baseButton} border-black/20 bg-white text-text-secondary hover:border-black/40 hover:text-text-primary`}>
+          <Link key={item} href={hrefFor(item)} className={`${baseButton} border-black/20 bg-white text-text-secondary hover:border-black/40 hover:text-text-primary`}>
             {item + 1}
-          </a>
+          </Link>
         ),
       )}
 
       {hasNext ? (
-        <a href={hrefFor(page + 1)} rel="next" className={`${baseButton} border-black/20 bg-white hover:border-black/40`}>
+        <Link href={hrefFor(page + 1)} rel="next" className={`${baseButton} border-black/20 bg-white hover:border-black/40`}>
           Next →
-        </a>
+        </Link>
       ) : (
         <span className={`${baseButton} cursor-not-allowed border-black/10 text-text-tertiary opacity-50`}>Next →</span>
       )}

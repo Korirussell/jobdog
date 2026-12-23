@@ -1,50 +1,33 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from './support/session';
 
-test.describe('Job Filters', () => {
-  test('should filter jobs when clicking filter tabs', async ({ page }) => {
-    await page.goto('/');
-    
-    // Wait for initial jobs to load
-    await page.waitForSelector('a[href*="http"]', { timeout: 10000 });
-    
-    // Get initial job count
-    const initialJobs = await page.$$('a[href*="http"]');
-    const initialCount = initialJobs.length;
-    
-    // Click a filter tab (if exists)
-    const filterTabs = await page.$$('button, [role="tab"]');
-    if (filterTabs.length > 1) {
-      await filterTabs[1].click();
-      
-      // Wait for API response
-      await page.waitForTimeout(1000);
-      
-      // Verify jobs updated
-      const filteredJobs = await page.$$('a[href*="http"]');
-      // Jobs may be same or different depending on filter
-      expect(filteredJobs.length).toBeGreaterThanOrEqual(0);
-    }
-  });
+test('changing filters shows new results without reloading the page', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Backend Engineer Intern', exact: true })).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { samePage: boolean }).samePage = true; });
 
-  test('should search jobs', async ({ page }) => {
-    await page.goto('/');
-    
-    // Wait for jobs to load
-    await page.waitForSelector('a[href*="http"]', { timeout: 10000 });
-    
-    // Find search input
-    const searchInput = page.locator('input[type="search"], input[placeholder*="SEARCH"]');
-    
-    if (await searchInput.count() > 0) {
-      // Type in search
-      await searchInput.fill('Engineer');
-      
-      // Wait for debounced API call
-      await page.waitForTimeout(500);
-      
-      // Verify results updated
-      const jobs = await page.$$('a[href*="http"]');
-      expect(jobs.length).toBeGreaterThanOrEqual(0);
-    }
-  });
+  await page.getByRole('button', { name: 'New Grad', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Software Engineer, New Grad 2027', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Backend Engineer Intern', exact: true })).toBeHidden();
+  await expect(page.getByText('Software new grad and entry-level jobs, US or remote')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Internships', exact: true }).click();
+  await page.getByRole('button', { name: 'Data & ML' }).click();
+  await expect(page.getByRole('link', { name: 'Data Science Intern', exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole('link', { name: 'Data Science Intern', exact: true })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Backend Engineer Intern', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage)).toBe(true);
+});
+
+test('searching and clearing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('searchbox').fill('contoso');
+  await expect(page.getByRole('link', { name: 'Backend Engineer Intern', exact: true })).toBeHidden();
+  await expect(page).toHaveURL(/search=contoso/);
+  await page.getByRole('searchbox').fill('nothing like this');
+  await expect(page.getByText('Nothing matches “nothing like this” right now')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByRole('link', { name: 'Backend Engineer Intern', exact: true })).toBeVisible();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
 });

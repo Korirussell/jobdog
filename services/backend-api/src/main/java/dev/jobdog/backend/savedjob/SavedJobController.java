@@ -77,7 +77,7 @@ public class SavedJobController {
         UUID jobId = UUID.fromString(body.get("jobId"));
 
         if (savedJobRepository.findByUser_IdAndJob_Id(userId, jobId).isPresent()) {
-            throw new IllegalArgumentException("Job already saved");
+            return ResponseEntity.ok(Map.of("jobId", jobId));
         }
 
         UserEntity user = userRepository.findById(userId)

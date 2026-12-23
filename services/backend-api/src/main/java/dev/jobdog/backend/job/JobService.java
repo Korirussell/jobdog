@@ -154,7 +154,6 @@ public class JobService {
     public JobDetailResponse getActiveJob(UUID jobId) {
         JobEntity job = jobRepository.findById(jobId)
                 .map(mergedJobs::currentVersion)
-                .filter(found -> found.getStatus() == JobStatus.ACTIVE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job not found"));
 
         return new JobDetailResponse(

@@ -46,7 +46,7 @@ public class AdminService {
 
         out.put("engagement", jdbc.queryForMap("""
                 SELECT (SELECT count(*) FROM resumes)                                      AS resumes,
-                       (SELECT count(*) FROM applications)                                 AS applications,
+                       (SELECT count(*) FROM applications WHERE status <> 'OPENED')                           AS applications,
                        (SELECT count(*) FROM saved_jobs)                                   AS "savedJobs",
                        (SELECT count(*) FROM job_reports)                                  AS "jobReports",
                        (SELECT count(*) FROM job_reports WHERE verdict = 'DEAD')           AS "deadReports",
@@ -68,7 +68,7 @@ public class AdminService {
                        u.resume_credits AS "uploadsLeft",
                        (u.password_hash = 'OAUTH2_LOGIN') AS "socialLogin",
                        (SELECT count(*) FROM resumes r      WHERE r.user_id = u.id) AS resumes,
-                       (SELECT count(*) FROM applications a WHERE a.user_id = u.id) AS applications,
+                       (SELECT count(*) FROM applications a WHERE a.user_id = u.id AND a.status <> 'OPENED') AS applications,
                        (SELECT count(*) FROM saved_jobs s   WHERE s.user_id = u.id) AS saved,
                        (SELECT count(*) FROM job_reports j  WHERE j.user_id = u.id) AS reports
                 FROM users u

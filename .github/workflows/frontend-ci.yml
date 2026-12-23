@@ -1,0 +1,32 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [master]
+    paths: ["services/frontend/**", ".github/workflows/frontend-ci.yml"]
+  pull_request:
+    paths: ["services/frontend/**", ".github/workflows/frontend-ci.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/frontend
+    env:
+      BACKEND_URL: http://localhost:8099
+      NEXT_PUBLIC_API_URL: http://localhost:8099
+      PLAYWRIGHT_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build
+      - run: npx playwright test

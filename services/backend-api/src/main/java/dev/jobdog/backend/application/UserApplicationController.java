@@ -1,6 +1,7 @@
 package dev.jobdog.backend.application;
 
 import dev.jobdog.backend.auth.CurrentUser;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,26 +22,29 @@ public class UserApplicationController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ApplicationListItem>> listApplications() {
-        UUID userId = currentUser.require().userId();
-        return ResponseEntity.ok(applicationService.listApplications(userId));
+    public List<ApplicationView> list() {
+        return applicationService.list(currentUser.require().userId());
+    }
+
+    @PostMapping
+    public ApplicationView add(@Valid @RequestBody ManualApplicationRequest request) {
+        return applicationService.addManually(currentUser.require().userId(), request);
     }
 
     @PatchMapping("/{applicationId}/status")
-    public ResponseEntity<Void> updateStatus(@PathVariable UUID applicationId,
-                                              @RequestBody Map<String, String> body) {
-        String newStatus = body.get("status");
-        if (newStatus == null || newStatus.isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-        applicationService.updateStatus(applicationId, currentUser.require().userId(), newStatus);
-        return ResponseEntity.noContent().build();
+    public ApplicationView updateStatus(@PathVariable UUID applicationId, @RequestBody Map<String, String> body) {
+        return applicationService.update(applicationId, currentUser.require().userId(),
+                new UpdateApplicationRequest(ApplicationStatus.choice(body.get("status")).name(), null, null, false, false, null, false));
     }
 
     @PatchMapping("/{applicationId}")
-    public ResponseEntity<Void> updateApplication(@PathVariable UUID applicationId, @RequestBody UpdateApplicationRequest request) {
-        var userId = currentUser.require().userId();
-        applicationService.updateApplicationDetails(applicationId, userId, request);
+    public ApplicationView update(@PathVariable UUID applicationId, @Valid @RequestBody UpdateApplicationRequest request) {
+        return applicationService.update(applicationId, currentUser.require().userId(), request);
+    }
+
+    @DeleteMapping("/{applicationId}")
+    public ResponseEntity<Void> delete(@PathVariable UUID applicationId) {
+        applicationService.delete(applicationId, currentUser.require().userId());
         return ResponseEntity.noContent().build();
     }
 }

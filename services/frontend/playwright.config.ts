@@ -1,25 +1,27 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const PORT = 3100;
+const site = process.env.CI ? `npx next start -p ${PORT}` : `npx next dev -p ${PORT}`;
+
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
+  workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  retries: process.env.CI ? 1 : 0,
+  reporter: 'list',
   use: {
-    baseURL: 'http://localhost:3000',
-    trace: 'on-first-retry',
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'retain-on-failure',
+    channel: process.env.PLAYWRIGHT_CHANNEL,
   },
-  projects: [
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    { command: 'node e2e/support/mock-api.mjs', port: 8099 },
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      command: site,
+      url: `http://localhost:${PORT}/privacy`,
+      timeout: 120_000,
+      env: { BACKEND_URL: 'http://localhost:8099', NEXT_PUBLIC_API_URL: 'http://localhost:8099' },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
 });
