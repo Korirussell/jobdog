@@ -43,6 +43,10 @@ public class ResumeEntity extends BaseEntity {
     @Column(nullable = false, length = 32)
     private ResumeStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private FailureReason failureReason;
+
     @Column(nullable = false)
     private Instant uploadedAt;
 
@@ -108,6 +112,10 @@ public class ResumeEntity extends BaseEntity {
 
     public void setStatus(ResumeStatus status) {
         this.status = status;
+    }
+
+    public FailureReason getFailureReason() {
+        return failureReason;
     }
 
     public Instant getUploadedAt() {

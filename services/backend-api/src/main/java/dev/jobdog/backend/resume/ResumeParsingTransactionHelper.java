@@ -1,5 +1,6 @@
 package dev.jobdog.backend.resume;
 
+import dev.jobdog.backend.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,11 +20,14 @@ public class ResumeParsingTransactionHelper {
 
     private final ResumeRepository resumeRepository;
     private final ResumeProfileRepository resumeProfileRepository;
+    private final UserRepository userRepository;
 
     public ResumeParsingTransactionHelper(ResumeRepository resumeRepository,
-                                          ResumeProfileRepository resumeProfileRepository) {
+                                          ResumeProfileRepository resumeProfileRepository,
+                                          UserRepository userRepository) {
         this.resumeRepository = resumeRepository;
         this.resumeProfileRepository = resumeProfileRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
@@ -55,11 +59,10 @@ public class ResumeParsingTransactionHelper {
     }
 
     @Transactional
-    public void markFailed(UUID resumeId) {
-        resumeRepository.findById(resumeId).ifPresent(r -> {
-            r.setStatus(ResumeStatus.FAILED);
-            resumeRepository.save(r);
-            log.warn("Marked resume {} as FAILED", resumeId);
-        });
+    public void markFailed(UUID resumeId, FailureReason reason) {
+        if (resumeRepository.markFailed(resumeId, reason) > 0) {
+            userRepository.returnResumeCredit(resumeId);
+            log.warn("Marked resume {} as FAILED ({}) and returned the upload", resumeId, reason);
+        }
     }
 }

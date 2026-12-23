@@ -4,6 +4,7 @@ import dev.jobdog.backend.auth.AuthenticatedUser;
 import dev.jobdog.backend.auth.CurrentUser;
 import dev.jobdog.backend.ratelimit.RateLimiter;
 import dev.jobdog.backend.ratelimit.RateLimits;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,7 @@ import java.util.UUID;
 public class ResumeController {
 
     private final ResumeService resumeService;
+    private final ResumeTextService resumeTexts;
     private final CurrentUser currentUser;
     private final RateLimiter rateLimiter;
     private final RateLimits limits;
@@ -38,10 +40,12 @@ public class ResumeController {
      * @param currentUser Thread-scoped authentication context
      */
     public ResumeController(ResumeService resumeService,
+                            ResumeTextService resumeTexts,
                             CurrentUser currentUser,
                             RateLimiter rateLimiter,
                             RateLimits limits) {
         this.resumeService = resumeService;
+        this.resumeTexts = resumeTexts;
         this.currentUser = currentUser;
         this.rateLimiter = rateLimiter;
         this.limits = limits;
@@ -77,6 +81,12 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/{resumeId}/text")
+    public ResponseEntity<ResumeTextService.ExtractedText> extractedText(@PathVariable UUID resumeId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(resumeTexts.extracted(currentUser.require().userId(), resumeId));
+    }
+
     /**
      * Lists all resumes for the authenticated user.
      * Returns resume metadata including upload status and parsing state.
@@ -92,6 +102,7 @@ public class ResumeController {
             m.put("label", r.getLabel());
             m.put("originalFilename", r.getOriginalFilename());
             m.put("status", r.getStatus().name());
+            m.put("failureMessage", r.getFailureReason() == null ? null : r.getFailureReason().message());
             m.put("uploadedAt", r.getUploadedAt());
             return m;
         }).toList();

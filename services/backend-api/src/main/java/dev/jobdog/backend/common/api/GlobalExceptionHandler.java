@@ -3,6 +3,7 @@ package dev.jobdog.backend.common.api;
 import dev.jobdog.backend.ratelimit.TooManyRequestsException;
 import dev.jobdog.backend.resume.InsufficientCreditsException;
 import dev.jobdog.backend.resume.ResumeInUseException;
+import dev.jobdog.backend.resume.review.ResumeReviewer.ReviewUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -41,6 +42,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleInsufficientCredits(InsufficientCreditsException exception,
                                                                       HttpServletRequest request) {
         return buildResponse(HttpStatus.PAYMENT_REQUIRED, exception.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler(ReviewUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleReviewUnavailable(ReviewUnavailableException exception,
+                                                                    HttpServletRequest request) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), request.getRequestURI());
     }
 
     @ExceptionHandler(TooManyRequestsException.class)

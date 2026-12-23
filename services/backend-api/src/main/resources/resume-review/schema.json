@@ -1,0 +1,145 @@
+{
+  "type": "object",
+  "properties": {
+    "scores": {
+      "type": "object",
+      "properties": {
+        "experience": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "projects": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "impact_language": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "skills": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "education": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "formatting": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "experience",
+        "projects",
+        "impact_language",
+        "skills",
+        "education",
+        "formatting"
+      ],
+      "additionalProperties": false
+    },
+    "top_edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "edit": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "edit",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "bullet_feedback": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "original": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "issue": {
+            "type": "string"
+          },
+          "improved": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "original",
+          "score",
+          "issue",
+          "improved"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "section_notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "red_flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "section",
+          "comment",
+          "red_flags"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary_verdict": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "scores",
+    "top_edits",
+    "bullet_feedback",
+    "section_notes",
+    "strengths",
+    "summary_verdict"
+  ],
+  "additionalProperties": false
+}

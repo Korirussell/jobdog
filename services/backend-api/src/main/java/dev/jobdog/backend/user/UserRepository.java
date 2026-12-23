@@ -26,6 +26,12 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     @Transactional
     @Modifying
+    @Query("UPDATE UserEntity u SET u.resumeCredits = u.resumeCredits + 1 "
+            + "WHERE u.id = (SELECT r.user.id FROM ResumeEntity r WHERE r.id = :resumeId)")
+    int returnResumeCredit(@Param("resumeId") UUID resumeId);
+
+    @Transactional
+    @Modifying
     @Query("UPDATE UserEntity u SET u.reportCreditProgress = u.reportCreditProgress + 1 WHERE u.id = :id")
     int bumpReportProgress(@Param("id") UUID id);
 
