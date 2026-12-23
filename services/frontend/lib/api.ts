@@ -87,6 +87,60 @@ export interface ExtractedText {
   checks: Array<{ label: string; passed: boolean; advice: string }>;
 }
 
+export type ApplicationStatus = 'OPENED' | 'APPLIED' | 'INTERVIEWING' | 'OFFER' | 'REJECTED' | 'WITHDRAWN';
+
+export interface Application {
+  applicationId: string;
+  jobId: string | null;
+  currentJobId?: string | null;
+  jobTitle: string;
+  company: string;
+  jobUrl?: string | null;
+  jobStatus?: string | null;
+  status: ApplicationStatus;
+  submitted?: boolean;
+  reachedInterview?: boolean;
+  appliedAt: string | null;
+  resumeId: string | null;
+  resumeName: string | null;
+  deadline: string | null;
+  notes: string | null;
+  history?: Array<{ status: ApplicationStatus; changedAt: string }>;
+}
+
+export interface NewApplication {
+  jobTitle: string;
+  company: string;
+  jobUrl?: string;
+  status: ApplicationStatus;
+  appliedOn?: string;
+  resumeId?: string;
+  notes?: string;
+}
+
+export interface ApplicationChanges {
+  status?: ApplicationStatus;
+  deadline?: string;
+  clearDeadline?: boolean;
+  notes?: string;
+  clearNotes?: boolean;
+  resumeId?: string;
+  clearResume?: boolean;
+}
+
+export interface SavedJob {
+  jobId: string;
+  currentJobId?: string;
+  title: string;
+  company: string;
+  location: string;
+  employmentType: string;
+  postedAt: string | null;
+  jobStatus: string;
+  applyUrl: string;
+  savedAt: string;
+}
+
 export type ReportVerdict = 'WORKS' | 'DEAD';
 
 export interface ReportResult {
@@ -358,60 +412,24 @@ export class ApiClient {
 
 
   // Applications
-  async createApplication(jobId: string, resumeId: string) {
-    return this.request<{
-      applicationId: string;
-      matchScore: number;
-      benchmarkState: string;
-      percentile: number | null;
-      applicantCount: number;
-      message: string | null;
-    }>(`/api/v1/jobs/${jobId}/applications`, {
-      method: 'POST',
-      body: JSON.stringify({ resumeId }),
-    });
+  async recordOpened(jobId: string) {
+    return this.request<Application>(`/api/v1/jobs/${jobId}/applications/opened`, { method: 'POST' });
   }
 
   async getApplications() {
-    return this.request<Array<{
-      applicationId: string;
-      jobId: string;
-      jobTitle: string;
-      company: string;
-      status: string;
-      resumeId: string;
-      resumeName: string;
-      matchScore: number;
-      percentile: number | null;
-      applicantCount: number;
-      appliedAt: string;
-      deadline: string | null;
-      notes: string | null;
-    }>>('/api/v1/applications');
+    return this.request<Application[]>('/api/v1/applications');
   }
 
-  async updateApplicationStatus(applicationId: string, status: string) {
-    return this.request<void>(`/api/v1/applications/${applicationId}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
+  async addApplication(application: NewApplication) {
+    return this.request<Application>('/api/v1/applications', { method: 'POST', body: JSON.stringify(application) });
   }
 
-  async updateApplicationDetails(applicationId: string, updates: { status?: string; deadline?: string | null; notes?: string | null }) {
-    const body: Record<string, unknown> = {};
-    if (updates.status !== undefined) body.status = updates.status;
-    if (updates.deadline !== undefined) {
-      if (updates.deadline === null) body.clearDeadline = true;
-      else body.deadline = updates.deadline;
-    }
-    if (updates.notes !== undefined) {
-      if (updates.notes === null) body.clearNotes = true;
-      else body.notes = updates.notes;
-    }
-    return this.request<void>(`/api/v1/applications/${applicationId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    });
+  async updateApplication(applicationId: string, changes: ApplicationChanges) {
+    return this.request<Application>(`/api/v1/applications/${applicationId}`, { method: 'PATCH', body: JSON.stringify(changes) });
+  }
+
+  async deleteApplication(applicationId: string) {
+    return this.request<void>(`/api/v1/applications/${applicationId}`, { method: 'DELETE' });
   }
 
   // Saved Jobs
@@ -429,20 +447,7 @@ export class ApiClient {
   }
 
   async getSavedJobs() {
-    return this.request<{
-      items: Array<{
-        jobId: string;
-        title: string;
-        company: string;
-        location: string;
-        employmentType: string;
-        postedAt: string | null;
-        scrapedAt: string;
-        jobStatus: string;
-        applyUrl: string;
-        savedAt: string;
-      }>;
-    }>('/api/v1/saved-jobs');
+    return this.request<{ items: SavedJob[] }>('/api/v1/saved-jobs');
   }
 
   // Resume Analysis

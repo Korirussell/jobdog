@@ -6,7 +6,7 @@ import { createJobMetadataDescription, fetchJob, getSiteUrl } from '@/lib/public
 import { buildJobPostingSchema, serializeJsonLd } from '@/lib/job-posting-schema';
 import EligibilityDetails from '@/components/eligibility/EligibilityDetails';
 import { formatPay } from '@/lib/jobs/pay';
-import JobDetailApplyButton from './JobDetailApplyButton';
+import JobActions from '@/components/jobs/JobActions';
 
 export const revalidate = 300;
 
@@ -40,6 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ jobId: st
       alternates: {
         canonical,
       },
+      robots: job.jobStatus === 'CLOSED' ? { index: false } : undefined,
       openGraph: {
         title,
         description,
@@ -74,10 +75,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
   let job;
   try {
     job = await fetchJob(jobId, { next: { revalidate } });
-  } catch {
-    notFound();
+  } catch (failure) {
+    if (failure instanceof Error && failure.message === 'NOT_FOUND') notFound();
+    throw failure;
   }
 
+  const closed = job.jobStatus === 'CLOSED';
   const payLabel = formatPay(job.pay, job.salaryRaw);
   const postedLabel = formatDate(job.postedAt);
   const scrapedLabel = formatDate(job.scrapedAt);
@@ -101,6 +104,11 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
 
         <article className="border border-black/10 bg-white p-6 shadow-sm">
           <header className="border-b border-black/8 pb-6">
+            {closed && (
+              <p role="note" className="mb-4 border-2 border-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <strong>This job has closed.</strong> It was removed from the company&rsquo;s board or reported as a dead link. We keep the page for people who saved it or applied.
+              </p>
+            )}
             <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-tertiary">{job.company}</p>
             <h1 className="mt-2 text-3xl font-bold text-text-primary">{job.title}</h1>
             <div className="mt-4 flex flex-wrap gap-3 font-mono text-sm text-text-secondary">
@@ -141,7 +149,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
             </div>
             {job.pay && job.salaryRaw && <p className="mt-2 text-xs text-text-secondary">Pay as written: {job.salaryRaw}</p>}
             <div className="mt-6">
-              <JobDetailApplyButton jobId={job.jobId} applyUrl={job.applyUrl} />
+              <JobActions job={{ jobId: job.jobId, title: job.title, company: job.company }} applyUrl={job.applyUrl} closed={closed} />
             </div>
           </header>
 

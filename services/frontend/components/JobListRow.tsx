@@ -1,10 +1,11 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import EligibilityBadges from '@/components/eligibility/EligibilityBadges';
 import type { Eligibility } from '@/lib/jobs/eligibility';
+import { isWithinADay, timeAgo } from '@/lib/time';
 import { formatPay, type Pay } from '@/lib/jobs/pay';
 
 // Map company names to known domains for logo lookup
@@ -82,12 +83,11 @@ interface JobListRowProps {
   company: string;
   title: string;
   location: string;
-  employmentType: string;
+  employmentType?: string;
   techStack?: string[];
   postedAt: string | null;
   addedAt: string;
   jobStatus?: string;
-  matchPercentile?: number;
   matchPercentage?: number | null;
   companyTier?: string | null;
   experienceLevel?: string | null;
@@ -100,38 +100,21 @@ interface JobListRowProps {
   applyUrl: string;
   detailHref?: string;
   alreadyApplied?: boolean;
+  opened?: boolean;
   isSaved?: boolean;
   onApply?: (jobId: string) => void;
   onSave?: (jobId: string, saved: boolean) => void;
-  // Listing feedback. Only passed for signed-in users.
 }
 
-function formatTimeAgo(dateString: string | null | undefined): string {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return '';
-  const diffMs = Date.now() - date.getTime();
-  if (diffMs < 0 || diffMs > 365 * 24 * 60 * 60 * 1000) return '';
-  const h = Math.floor(diffMs / 3600000);
-  if (h < 1) return 'just now';
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
-  if (d < 30) return `${Math.floor(d / 7)}w ago`;
-  return `${Math.floor(d / 30)}mo ago`;
-}
-
-const JobListRow = memo(function JobListRow({
+export default function JobListRow({
   jobId,
   company,
   title,
   location,
-  employmentType,
   techStack = [],
   postedAt,
   addedAt,
   jobStatus,
-  matchPercentile,
   matchPercentage,
   companyTier,
   experienceLevel,
@@ -144,39 +127,19 @@ const JobListRow = memo(function JobListRow({
   applyUrl,
   detailHref,
   alreadyApplied = false,
+  opened = false,
   isSaved = false,
   onApply,
   onSave,
 }: JobListRowProps) {
-  const [saved, setSaved] = useState(isSaved);
-  const [savePending, setSavePending] = useState(false);
-
   const dateLabel = postedAt ? 'Posted' : 'Added';
   const displayDate = postedAt ?? addedAt;
-  const timeLabel = formatTimeAgo(displayDate);
+  const timeLabel = timeAgo(displayDate);
   const payLabel = formatPay(pay, salaryRaw);
   const isClosed = jobStatus === 'CLOSED';
   const canApply = !isClosed && !alreadyApplied;
 
-  const handleSave = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!onSave || savePending) return;
-    setSavePending(true);
-    const next = !saved;
-    setSaved(next);
-    try {
-      await onSave(jobId, next);
-    } catch {
-      setSaved(!next); // revert on error
-    } finally {
-      setSavePending(false);
-    }
-  };
-
-  const isNew = (() => {
-    const d = postedAt ? new Date(postedAt) : new Date(addedAt);
-    return !isNaN(d.getTime()) && Date.now() - d.getTime() < 24 * 60 * 60 * 1000;
-  })();
+  const isNew = isWithinADay(postedAt ?? addedAt);
 
   return (
     <div
@@ -237,6 +200,12 @@ const JobListRow = memo(function JobListRow({
                 <>
                   <span className="text-black/20">·</span>
                   <span className="font-bold text-emerald-600">✓ Applied</span>
+                </>
+              )}
+              {opened && !alreadyApplied && (
+                <>
+                  <span className="text-black/20">·</span>
+                  <span className="font-bold">Opened</span>
                 </>
               )}
               {isClosed && (
@@ -309,29 +278,23 @@ const JobListRow = memo(function JobListRow({
               {matchPercentage}% Tech Match
             </span>
           )}
-          {matchPercentile !== undefined && (
-            <span className="border border-primary/40 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-bold text-text-primary">
-              {matchPercentile}% match
-            </span>
-          )}
-
           <div className="flex items-center gap-2">
             {/* Save / bookmark — 44px touch target */}
             {onSave && (
               <button
-                onClick={handleSave}
-                disabled={savePending}
-                title={saved ? 'Unsave job' : 'Save job'}
+                type="button"
+                onClick={() => onSave(jobId, !isSaved)}
+                aria-pressed={isSaved}
+                aria-label={`Save ${title} at ${company}`}
                 className={`flex h-11 w-11 items-center justify-center border transition-all sm:h-9 sm:w-9
-                  ${saved
+                  ${isSaved
                     ? 'border-primary bg-primary/10 text-text-primary hover:bg-primary/20'
                     : 'border-black/20 bg-white text-text-tertiary hover:border-black/40 hover:text-text-primary'
-                  }
-                  disabled:opacity-40`}
+                  }`}
               >
                 <svg
                   className="h-4 w-4"
-                  fill={saved ? 'currentColor' : 'none'}
+                  fill={isSaved ? 'currentColor' : 'none'}
                   viewBox="0 0 24 24"
                   stroke="currentColor"
                   strokeWidth={2}
@@ -342,7 +305,9 @@ const JobListRow = memo(function JobListRow({
             )}
             {onApply && canApply && (
               <button
-                onClick={(e) => { e.stopPropagation(); onApply(jobId); }}
+                type="button"
+                aria-label={`Apply to ${title} at ${company}`}
+                onClick={() => onApply(jobId)}
                 className="border-2 border-black bg-primary px-4 py-2.5 font-mono text-xs font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none sm:py-1.5"
               >
                 Apply
@@ -351,7 +316,7 @@ const JobListRow = memo(function JobListRow({
             {detailHref ? (
               <Link
                 href={detailHref}
-                onClick={(e) => e.stopPropagation()}
+                aria-label={`View ${title} at ${company}`}
                 className="border border-black/20 bg-white px-4 py-2.5 font-mono text-xs font-bold text-text-secondary transition-all hover:border-black/40 hover:text-text-primary sm:py-1.5"
               >
                 View
@@ -361,7 +326,7 @@ const JobListRow = memo(function JobListRow({
                 href={applyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
+                aria-label={`View ${title} at ${company}`}
                 className="border border-black/20 bg-white px-4 py-2.5 font-mono text-xs font-bold text-text-secondary transition-all hover:border-black/40 hover:text-text-primary sm:py-1.5"
               >
                 View ↗
@@ -372,23 +337,4 @@ const JobListRow = memo(function JobListRow({
       </div>
     </div>
   );
-}, (prev, next) =>
-  prev.applyUrl === next.applyUrl &&
-  prev.postedAt === next.postedAt &&
-  prev.alreadyApplied === next.alreadyApplied &&
-  prev.jobStatus === next.jobStatus &&
-  prev.isSaved === next.isSaved &&
-  prev.companyTier === next.companyTier &&
-  prev.experienceLevel === next.experienceLevel &&
-  prev.entryType === next.entryType &&
-  prev.gradYearMin === next.gradYearMin &&
-  prev.gradYearMax === next.gradYearMax &&
-  prev.salaryRaw === next.salaryRaw &&
-  prev.pay === next.pay &&
-  prev.eligibility === next.eligibility &&
-  prev.matchPercentage === next.matchPercentage &&
-  prev.matchPercentile === next.matchPercentile &&
-  prev.techStack === next.techStack
-);
-
-export default JobListRow;
+}

@@ -1,7 +1,6 @@
 package dev.jobdog.backend.application;
 
 import dev.jobdog.backend.auth.CurrentUser;
-import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,9 +23,15 @@ public class ApplicationController {
         this.currentUser = currentUser;
     }
 
+    @PostMapping("/opened")
+    public ResponseEntity<ApplicationView> opened(@PathVariable UUID jobId) {
+        return ResponseEntity.ok(applicationService.open(currentUser.require().userId(), jobId));
+    }
+
     @PostMapping
-    public ResponseEntity<ApplicationResponse> createApplication(@PathVariable UUID jobId,
-                                                                 @Valid @RequestBody CreateApplicationRequest request) {
-        return ResponseEntity.ok(applicationService.createApplication(jobId, currentUser.require().userId(), request));
+    public ResponseEntity<ApplicationView> createApplication(@PathVariable UUID jobId,
+                                                                 @RequestBody(required = false) CreateApplicationRequest request) {
+        return ResponseEntity.ok(applicationService.apply(
+                currentUser.require().userId(), jobId, request == null ? null : request.resumeId()));
     }
 }

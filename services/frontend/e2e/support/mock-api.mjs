@@ -1,0 +1,113 @@
+import { createServer } from 'node:http';
+
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const now = () => new Date().toISOString();
+
+const JOBS = [
+  { n: 1, title: 'Backend Engineer Intern', company: 'Acme', tab: 'INTERN', role: 'SOFTWARE' },
+  { n: 2, title: 'Frontend Engineer Intern', company: 'Contoso', tab: 'INTERN', role: 'SOFTWARE' },
+  { n: 3, title: 'Data Science Intern', company: 'Initech', tab: 'INTERN', role: 'DATA_ML' },
+  { n: 4, title: 'Software Engineer, New Grad 2027', company: 'Globex', tab: 'NEW_GRAD_COHORT', role: 'SOFTWARE' },
+];
+
+let state;
+function reset({ resumes = 0 } = {}) {
+  state = {
+    resumes: Array.from({ length: resumes }, (_, i) => ({
+      resumeId: id(100 + i), label: 'default', originalFilename: `resume-${i + 1}.pdf`, status: 'PARSED', uploadedAt: now(),
+    })),
+    applications: [], saved: [], closed: new Set(), failNext: null, nextId: 500,
+  };
+}
+reset();
+
+const toJob = ({ n, title, company, tab, role }) => ({
+  jobId: id(n), title, company, location: 'Austin, TX', employmentType: 'INTERNSHIP', postedAt: '2026-12-01T00:00:00Z', scrapedAt: now(),
+  addedAt: '2026-12-01T00:00:00Z', jobStatus: state.closed.has(id(n)) ? 'CLOSED' : 'ACTIVE', applyUrl: `http://localhost:8099/posting/${n}`,
+  companyTier: null, experienceLevel: null, entryType: tab, gradYearMin: null, gradYearMax: null, salaryRaw: null, roleCategory: role,
+  eligibility: { noSponsorship: false, citizenshipRequired: false, clearanceRequired: false, advancedDegree: false, evidence: {} },
+  pay: null, description: 'Build things.',
+});
+const findJob = (jobId) => JOBS.map(toJob).find((job) => job.jobId === jobId);
+
+function present(application) {
+  const job = application.jobId ? findJob(application.jobId) : null;
+  const resume = state.resumes.find((item) => item.resumeId === application.resumeId);
+  return {
+    ...application, currentJobId: application.jobId, jobStatus: job?.jobStatus ?? null, resumeName: resume?.originalFilename ?? null,
+    submitted: application.status !== 'OPENED', reachedInterview: application.history.some(({ status }) => ['INTERVIEWING', 'OFFER'].includes(status)),
+  };
+}
+function addApplication(fields) {
+  const application = {
+    applicationId: id(state.nextId++), jobId: null, jobTitle: '', company: '', jobUrl: null, status: 'APPLIED', appliedAt: now(), resumeId: null,
+    deadline: null, notes: null, ...fields,
+  };
+  application.history = [{ status: application.status, changedAt: now() }];
+  state.applications.unshift(application);
+  return application;
+}
+
+const user = { userId: id(900), email: 'sam@example.com', displayName: 'Sam', emailVerified: true, hasPassword: true, profileVisibility: 'PRIVATE', role: 'USER', resumeCredits: 2, reportsToNextCredit: 3 };
+
+const routes = [
+  ['POST', '/test/reset', (_, body) => reset(body)],
+  ['POST', '/test/close', (_, body) => { state.closed.add(id(body.job)); }],
+  ['POST', '/test/fail-next', (_, body) => { state.failNext = body; }],
+  ['GET', '/posting/:id', () => ({ html: '<h1>Company site</h1>' })],
+  ['GET', '/api/v1/jobs', ({ query }) => {
+    const tabs = (query.get('entryTypes') ?? '').split(',');
+    const roles = (query.get('roles') ?? 'SOFTWARE').split(',');
+    const search = (query.get('search') ?? '').toLowerCase();
+    const items = JOBS.filter((job) => tabs.includes(job.tab) && roles.includes(job.role) && `${job.title} ${job.company}`.toLowerCase().includes(search)).map(toJob);
+    return { items, page: 0, size: 25, total: items.length, lastSync: now() };
+  }],
+  ['GET', '/api/v1/jobs/:id', ({ params }) => findJob(params[0])],
+  ['POST', '/api/v1/jobs/:id/applications/opened', ({ params }) => {
+    const job = findJob(params[0]);
+    return present(state.applications.find((item) => item.jobId === params[0])
+      ?? addApplication({ jobId: job.jobId, jobTitle: job.title, company: job.company, jobUrl: job.applyUrl, status: 'OPENED' }));
+  }],
+  ['GET', '/api/v1/applications', () => state.applications.map(present)],
+  ['POST', '/api/v1/applications', (_, body) => present(addApplication(body))],
+  ['PATCH', '/api/v1/applications/:id', ({ params }, body) => {
+    const application = state.applications.find((item) => item.applicationId === params[0]);
+    Object.assign(application, body);
+    if (body.status) application.history.push({ status: body.status, changedAt: now() });
+    return present(application);
+  }],
+  ['DELETE', '/api/v1/applications/:id', ({ params }) => { state.applications = state.applications.filter((item) => item.applicationId !== params[0]); }],
+  ['GET', '/api/v1/saved-jobs', () => ({ items: state.saved.map((jobId) => ({ ...findJob(jobId), currentJobId: jobId, savedAt: now() })) })],
+  ['POST', '/api/v1/saved-jobs', (_, body) => { state.saved.push(body.jobId); return { jobId: body.jobId }; }],
+  ['DELETE', '/api/v1/saved-jobs/:id', ({ params }) => { state.saved = state.saved.filter((jobId) => jobId !== params[0]); }],
+  ['GET', '/api/v1/resumes', () => ({ items: state.resumes })],
+  ['GET', '/api/v1/auth/me', () => user],
+  ['GET', '/api/v1/job-reports/mine', () => ({})],
+  ['POST', '/api/v1/job-reports', () => ({ verdict: 'WORKS', earnedCredit: false, resumeCredits: 2, reportsToNextCredit: 2, jobClosed: false })],
+];
+
+createServer((request, response) => {
+  response.setHeader('Access-Control-Allow-Origin', request.headers.origin ?? '*');
+  response.setHeader('Access-Control-Allow-Credentials', 'true');
+  response.setHeader('Access-Control-Allow-Headers', 'content-type,authorization');
+  response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE');
+  if (request.method === 'OPTIONS') return response.end();
+
+  let text = '';
+  request.on('data', (chunk) => { text += chunk; }).on('end', () => {
+    const url = new URL(request.url, 'http://localhost');
+    const reply = (status, body) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(body === undefined ? '' : JSON.stringify(body)); };
+    if (state.failNext && request.method === state.failNext.method && url.pathname.startsWith(state.failNext.path)) {
+      state.failNext = null;
+      return reply(500, { message: 'Server error' });
+    }
+    for (const [method, pattern, handle] of routes) {
+      const match = method === request.method && url.pathname.match(new RegExp(`^${pattern.replace(/:id/g, '([^/]+)')}$`));
+      if (!match) continue;
+      const result = handle({ params: match.slice(1), query: url.searchParams }, text ? JSON.parse(text) : {});
+      if (result?.html) { response.writeHead(200, { 'content-type': 'text/html' }); return response.end(result.html); }
+      return reply(result === undefined ? (request.method === 'GET' ? 404 : 204) : 200, result);
+    }
+    reply(404, { message: 'Not found' });
+  });
+}).listen(8099);

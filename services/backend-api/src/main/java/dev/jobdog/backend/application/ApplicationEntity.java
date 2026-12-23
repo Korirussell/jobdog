@@ -23,9 +23,18 @@ public class ApplicationEntity extends BaseEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "job_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "job_id")
     private JobEntity job;
+
+    @Column(length = 255)
+    private String jobTitle;
+
+    @Column(length = 255)
+    private String company;
+
+    @Column(length = 2048)
+    private String jobUrl;
 
     /** Null once the resume has been deleted; the application itself is kept. */
     @ManyToOne(fetch = FetchType.LAZY)
@@ -36,7 +45,10 @@ public class ApplicationEntity extends BaseEntity {
     @Column(nullable = false, length = 32)
     private ApplicationStatus status;
 
-    @Column(nullable = false)
+    @Column
+    private Instant openedAt;
+
+    @Column
     private Instant appliedAt;
 
     @Column
@@ -75,6 +87,38 @@ public class ApplicationEntity extends BaseEntity {
 
     public void setStatus(ApplicationStatus status) {
         this.status = status;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+    }
+
+    public String getCompany() {
+        return company;
+    }
+
+    public void setCompany(String company) {
+        this.company = company;
+    }
+
+    public String getJobUrl() {
+        return jobUrl;
+    }
+
+    public void setJobUrl(String jobUrl) {
+        this.jobUrl = jobUrl;
+    }
+
+    public Instant getOpenedAt() {
+        return openedAt;
+    }
+
+    public void setOpenedAt(Instant openedAt) {
+        this.openedAt = openedAt;
     }
 
     public Instant getAppliedAt() {

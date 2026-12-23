@@ -38,16 +38,9 @@ describe('JobListRow', () => {
     expect(screen.getByText('TypeScript')).toBeInTheDocument();
   });
 
-  it('renders match percentile when provided', () => {
-    render(<JobListRow {...mockProps} matchPercentile={95} />);
-
-    expect(screen.getByText('95%')).toBeInTheDocument();
-    expect(screen.getByText('MATCH')).toBeInTheDocument();
-  });
-
   it('shows CLOSED status when job is closed', () => {
     render(<JobListRow {...mockProps} jobStatus="CLOSED" />);
-    expect(screen.getByText('CLOSED')).toBeInTheDocument();
+    expect(screen.getByText('Closed')).toBeInTheDocument();
   });
 
   it('shows APPLY button when onApply is provided and job is active', () => {
@@ -59,6 +52,13 @@ describe('JobListRow', () => {
   it('shows applied state when alreadyApplied is true', () => {
     const onApply = () => {};
     render(<JobListRow {...mockProps} alreadyApplied={true} onApply={onApply} />);
-    expect(screen.getAllByText(/APPLIED/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Applied/).length).toBeGreaterThan(0);
+  });
+
+  it('follows the saved state it is given, even when it arrives late', () => {
+    const { rerender } = render(<JobListRow {...mockProps} onSave={() => {}} />);
+    expect(screen.getByRole('button', { name: /Save/ })).toHaveAttribute('aria-pressed', 'false');
+    rerender(<JobListRow {...mockProps} onSave={() => {}} isSaved />);
+    expect(screen.getByRole('button', { name: /Save/ })).toHaveAttribute('aria-pressed', 'true');
   });
 });

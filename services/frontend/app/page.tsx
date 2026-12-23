@@ -26,10 +26,10 @@ export default async function Home({
 
   return (
     <HomePageClient
-      initialJobs={data.items}
-      initialTotal={data.total}
-      initialLastSync={data.lastSync ?? null}
-      initialPage={safePage}
+      jobs={data.items}
+      total={data.total}
+      lastSync={data.lastSync ?? null}
+      page={safePage}
       pageSize={PAGE_SIZE}
     />
   );
