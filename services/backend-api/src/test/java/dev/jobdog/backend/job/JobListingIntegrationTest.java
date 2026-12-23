@@ -1,6 +1,5 @@
 package dev.jobdog.backend.job;
 
-import com.theokanning.openai.service.OpenAiService;
 import dev.jobdog.backend.resume.StorageService;
 import dev.jobdog.backend.support.IntegrationTest;
 import dev.jobdog.backend.support.TestJobs;
@@ -29,7 +28,6 @@ class JobListingIntegrationTest {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @MockBean private StorageService storage;
-    @MockBean private OpenAiService openAi;
 
     private String company;
 

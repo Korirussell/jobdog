@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 export const fieldClass =
-  'w-full border-2 border-black/20 bg-white px-4 py-3 font-mono text-sm focus:border-primary focus:outline-none';
+  'w-full border-2 border-black/40 bg-white px-4 py-3 font-mono text-sm focus:border-black';
 
 export const primaryButtonClass =
   'w-full border-2 border-black bg-primary px-6 py-3 font-mono text-sm font-bold text-[#3E2723]! shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50';

@@ -244,11 +244,9 @@ const purgeBatchSize = 5000
 
 // PurgeOldClosedJobs hard-deletes CLOSED jobs whose scraped_at is older than the
 // cutoff, to keep the jobs table from growing forever. It never deletes a job that
-// a user has real history tied to (an application, or a saved-jobs bookmark) or
-// that a benchmark points at — those are excluded from the candidate set entirely,
-// regardless of age. For the remaining candidates, purely-derived child rows (job
-// requirement profiles, roast history, ghost reports) are deleted first since they
-// have no independent value once the job itself is gone, then the jobs themselves.
+// a user has real history tied to (an application, or a saved-jobs bookmark),
+// regardless of age. For the remaining candidates, the derived requirement
+// profiles are deleted first, then the jobs themselves.
 // job_reports goes with its job by ON DELETE CASCADE; job_snapshots deliberately
 // does not (V28), because that history is the trend layer's input.
 //
@@ -292,14 +290,11 @@ func (r *JobRepository) purgeClosedJobsBatch(cutoff time.Time) (int64, error) {
 	}
 	defer tx.Rollback()
 
-	// NOT EXISTS rather than NOT IN: benchmark_jobs.job_id is nullable, and a
-	// single NULL makes "id NOT IN (...)" false for every row.
 	rows, err := tx.Query(`
 		SELECT j.id FROM jobs j
 		WHERE j.status = 'CLOSED' AND j.scraped_at < $1
 		AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.job_id = j.id)
 		AND NOT EXISTS (SELECT 1 FROM saved_jobs s WHERE s.job_id = j.id)
-		AND NOT EXISTS (SELECT 1 FROM benchmark_jobs b WHERE b.job_id = j.id)
 		LIMIT $2
 	`, cutoff, purgeBatchSize)
 	if err != nil {
@@ -329,12 +324,6 @@ func (r *JobRepository) purgeClosedJobsBatch(cutoff time.Time) (int64, error) {
 
 	if _, err := tx.Exec(`DELETE FROM job_requirement_profiles WHERE job_id = ANY($1)`, idArray); err != nil {
 		return 0, fmt.Errorf("purging job_requirement_profiles for candidate jobs: %w", err)
-	}
-	if _, err := tx.Exec(`DELETE FROM roast_history WHERE job_id = ANY($1)`, idArray); err != nil {
-		return 0, fmt.Errorf("purging roast_history for candidate jobs: %w", err)
-	}
-	if _, err := tx.Exec(`DELETE FROM ghost_reports WHERE job_id = ANY($1)`, idArray); err != nil {
-		return 0, fmt.Errorf("purging ghost_reports for candidate jobs: %w", err)
 	}
 
 	result, err := tx.Exec(`DELETE FROM jobs WHERE id = ANY($1)`, idArray)

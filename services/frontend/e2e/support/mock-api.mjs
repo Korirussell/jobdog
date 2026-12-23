@@ -11,6 +11,25 @@ const JOBS = [
   { n: 9, title: 'Closed Intern', company: 'Hooli', tab: 'INTERN', role: 'SOFTWARE', closed: true },
 ];
 
+const REVIEW = {
+  analysisId: id(700), userLevel: 'INTERN', targetRole: 'Backend Engineer', overallScore: 63, scoreLow: 58, scoreHigh: 68, atsScore: 86, atsIssues: [],
+  sectionScores: { projects: 70, impact_language: 50 }, currentRubric: true,
+  scoreParts: [['experience', 'Experience', null, 0], ['impact_language', 'Bullet points', 50, 55], ['projects', 'Projects', 70, 45]]
+    .map(([key, label, score, sharePercent]) => ({ key, label, score, sharePercent })),
+  topEdits: [{ edit: 'Say who used the scheduler', reason: 'The bullet names the work but not why it mattered.' }],
+  bulletFeedback: [{ original: 'Built a chat app with React', score: 50, issue: 'No result.', improved: 'Built a React chat app for [how many users?]' }],
+  strengths: ['A scheduler that 40 teams use'], improvements: [], summaryVerdict: 'Real projects, vague bullets.',
+  recruiterTake: [{ section: 'Projects', comment: 'Two real projects.', red_flags: ['Dates are missing'] }], analyzedAt: '2026-12-01T00:00:00Z',
+  charactersRead: 30000, charactersTotal: 41000,
+};
+const ADMIN = {
+  users: { total: 12, new7d: 2, new30d: 5, active24h: 1, active7d: 4, active30d: 8, viaSocialLogin: 6 }, signupsByDay: [],
+  engagement: { resumes: 3, applications: 9, savedJobs: 7, jobReports: 4, deadReports: 1, usersWhoReported: 2 }, jobs: { active: 4, closedAsDead: 1 },
+  weeks: Array.from({ length: 8 }, (_, weeksAgo) => ({ weeksAgo, visits: 100, applyClicks: 20, shares: 1, signups: 2, uploads: 1, alerts: 1 })),
+  returns: { eligible7d: 10, returned7d: 4, eligible30d: 7, returned30d: 2 },
+  recentUsers: [{ name: 'Sam', email: 'sam@example.com', joined: '2026-12-01T00:00:00Z', lastSeen: null, role: 'ADMIN', uploadsLeft: 2, socialLogin: true, resumes: 1, applications: 2, saved: 1, reports: 0 }],
+};
+
 let state;
 function reset({ resumes = 0 } = {}) {
   state = {
@@ -25,9 +44,9 @@ reset();
 const toJob = ({ n, title, company, tab, role, closed }) => ({
   jobId: id(n), title, company, location: 'Austin, TX', employmentType: 'INTERNSHIP', postedAt: '2026-12-01T00:00:00Z', scrapedAt: now(),
   addedAt: '2026-12-01T00:00:00Z', jobStatus: closed || state.closed.has(id(n)) ? 'CLOSED' : 'ACTIVE', applyUrl: `http://localhost:8099/posting/${n}`,
-  companyTier: null, experienceLevel: null, entryType: tab, gradYearMin: null, gradYearMax: null, salaryRaw: null, roleCategory: role,
-  eligibility: { noSponsorship: false, citizenshipRequired: false, clearanceRequired: false, advancedDegree: false, evidence: {} },
-  pay: null, description: 'Build things.',
+  companyTier: n === 4 ? 'UNICORN' : null, experienceLevel: null, entryType: tab, gradYearMin: n === 4 ? 2027 : null, gradYearMax: n === 4 ? 2027 : null, salaryRaw: null, roleCategory: role,
+  eligibility: { noSponsorship: n === 2, citizenshipRequired: n === 1, clearanceRequired: false, advancedDegree: false, evidence: n === 1 ? { citizenship: 'Applicants must be US citizens.' } : {} },
+  pay: n === 1 ? { min: 45, max: 60, currency: 'USD', period: 'HOUR' } : null, description: 'Build things.',
 });
 const findJob = (jobId) => JOBS.map(toJob).find((job) => job.jobId === jobId);
 
@@ -49,7 +68,7 @@ function addApplication(fields) {
   return application;
 }
 
-const user = { userId: id(900), email: 'sam@example.com', displayName: 'Sam', emailVerified: true, emailEnabled: true, hasPassword: true, profileVisibility: 'PRIVATE', role: 'USER', resumeCredits: 2, reportsToNextCredit: 3 };
+const user = { userId: id(900), email: 'sam@example.com', displayName: 'Sam', emailVerified: true, emailEnabled: true, hasPassword: true, profileVisibility: 'PRIVATE', role: 'ADMIN', resumeCredits: 2, reportsToNextCredit: 3 };
 
 const routes = [
   ['POST', '/test/reset', (_, body) => reset(body)],
@@ -95,6 +114,9 @@ const routes = [
   ['POST', '/api/v1/saved-jobs', (_, body) => { state.saved.push(body.jobId); return { jobId: body.jobId }; }],
   ['DELETE', '/api/v1/saved-jobs/:id', ({ params }) => { state.saved = state.saved.filter((jobId) => jobId !== params[0]); }],
   ['GET', '/api/v1/resumes', () => ({ items: state.resumes })],
+  ['GET', '/api/v1/resumes/:id/text', () => ({ text: 'Sam Student\nsam@example.com', characters: 27, checks: [{ label: 'Email address found', passed: true, advice: '' }, { label: 'Dates found', passed: false, advice: 'We could not find any years.' }] })],
+  ['GET', '/api/v1/resume-analysis/:id', ({ params }) => ({ ...REVIEW, resumeId: params[0] })],
+  ['GET', '/api/v1/admin/overview', () => ADMIN],
   ['GET', '/api/v1/auth/me', () => user],
   ['GET', '/api/v1/job-reports/mine', () => ({})],
   ['POST', '/api/v1/job-reports', () => ({ verdict: 'WORKS', earnedCredit: false, resumeCredits: 2, reportsToNextCredit: 2, jobClosed: false })],

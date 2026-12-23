@@ -1,7 +1,6 @@
 package dev.jobdog.backend.resume.review;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.theokanning.openai.completion.chat.ChatMessage;
 import dev.jobdog.backend.config.OpenAIProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +40,7 @@ class OpenAiReviewModelTest {
                 .andExpect(jsonPath("$.messages[0].role").value("user"))
                 .andRespond(withSuccess(completion("stop"), MediaType.APPLICATION_JSON));
 
-        assertThat(model.answer(List.of(new ChatMessage("user", "hello")))).isEqualTo("{}");
+        assertThat(model.answer(List.of(new ModelMessage("user", "hello")))).isEqualTo("{}");
         openAi.verify();
     }
 

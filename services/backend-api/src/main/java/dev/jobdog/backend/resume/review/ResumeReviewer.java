@@ -3,7 +3,6 @@ package dev.jobdog.backend.resume.review;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.theokanning.openai.completion.chat.ChatMessage;
 import dev.jobdog.backend.resume.privacy.RedactedResume;
 import dev.jobdog.backend.resume.privacy.ResumeRedactor;
 import dev.jobdog.backend.resume.privacy.UntrustedResume;
@@ -35,9 +34,9 @@ public class ResumeReviewer {
         RedactedResume redacted = redactor.redact(resumeText, knownNames);
         String text = redacted.text();
         String read = text.substring(0, Math.min(text.length(), MAX_CHARACTERS));
-        List<ChatMessage> messages = List.of(
-                new ChatMessage("system", INSTRUCTIONS + "\n" + UntrustedResume.RULE),
-                new ChatMessage("user", "The candidate is applying for " + level.description() + ". Target role: " + targetRole
+        List<ModelMessage> messages = List.of(
+                new ModelMessage("system", INSTRUCTIONS + "\n" + UntrustedResume.RULE),
+                new ModelMessage("user", "The candidate is applying for " + level.description() + ". Target role: " + targetRole
                         + ". The resume is in the next message."),
                 UntrustedResume.message(read));
 
@@ -45,7 +44,7 @@ public class ResumeReviewer {
         return new Review(ScorePart.overall(answer.scores()), withSafeRewrites(answer, resumeText), read.length(), text.length());
     }
 
-    private ReviewAnswer ask(List<ChatMessage> messages, RedactedResume redacted) {
+    private ReviewAnswer ask(List<ModelMessage> messages, RedactedResume redacted) {
         try {
             return read(model.answer(messages), redacted);
         } catch (IllegalArgumentException unusable) {

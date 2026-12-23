@@ -5,10 +5,13 @@ import TopBar from '@/components/TopBar';
 import { createJobMetadataDescription, fetchJob, getSiteUrl } from '@/lib/public-jobs';
 import { buildJobPostingSchema, serializeJsonLd } from '@/lib/job-posting-schema';
 import EligibilityDetails from '@/components/eligibility/EligibilityDetails';
+import { TIERS } from '@/lib/jobs/filters';
 import { formatPay } from '@/lib/jobs/pay';
 import JobActions from '@/components/jobs/JobActions';
 
 export const revalidate = 300;
+
+const EMPLOYMENT: Record<string, string> = { INTERNSHIP: 'Internship', FULL_TIME: 'Full time', PART_TIME: 'Part time', CONTRACT: 'Contract' };
 
 function formatDate(value: string | null) {
   if (!value) return null;
@@ -17,14 +20,6 @@ function formatDate(value: string | null) {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
 }
 
-/**
- * Generates dynamic metadata for job detail pages.
- * Creates SEO-optimized title, description, and Open Graph tags.
- * Used by Next.js for server-side meta tag generation.
- * 
- * @param params Dynamic route parameters containing jobId
- * @returns Metadata object with title, description, canonical URL, and social tags
- */
 export async function generateMetadata({ params }: { params: Promise<{ jobId: string }> }): Promise<Metadata> {
   const { jobId } = await params;
 
@@ -61,14 +56,6 @@ export async function generateMetadata({ params }: { params: Promise<{ jobId: st
   }
 }
 
-/**
- * Server-rendered job detail page with full description.
- * Implements ISR with 5-minute revalidation for fresh content.
- * Triggers Next.js notFound() if job doesn't exist.
- * 
- * @param params Dynamic route parameters containing jobId
- * @returns Server component with complete job details
- */
 export default async function JobDetailPage({ params }: { params: Promise<{ jobId: string }> }) {
   const { jobId } = await params;
 
@@ -87,7 +74,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
   const jobPostingSchema = buildJobPostingSchema(job, getSiteUrl(`/jobs/${job.jobId}`));
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-background">
       {jobPostingSchema && (
         <script
           type="application/ld+json"
@@ -113,17 +100,17 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
             <h1 className="mt-2 text-3xl font-bold text-text-primary">{job.title}</h1>
             <div className="mt-4 flex flex-wrap gap-3 font-mono text-sm text-text-secondary">
               {job.location && <span>{job.location}</span>}
-              {job.employmentType && <span>{job.employmentType}</span>}
+              {EMPLOYMENT[job.employmentType] && <span>{EMPLOYMENT[job.employmentType]}</span>}
               {postedLabel && <span>Posted {postedLabel}</span>}
-              {scrapedLabel && <span>Synced {scrapedLabel}</span>}
+              {scrapedLabel && <span>Last checked {scrapedLabel}</span>}
             </div>
             <div className="mt-3 flex flex-wrap gap-2 font-mono text-xs font-bold">
               {job.companyTier && (
-                <span className="border border-primary/40 bg-primary/10 px-2 py-1 text-primary">{job.companyTier}</span>
+                <span className="border border-primary/40 bg-primary/10 px-2 py-1 text-text-primary">{TIERS.find((tier) => tier.value === job.companyTier)?.label ?? job.companyTier}</span>
               )}
               {job.entryType === 'NEW_GRAD_COHORT' && (
                 <span
-                  className="border border-primary/40 bg-primary/10 px-2 py-1 text-primary"
+                  className="border border-primary/40 bg-primary/10 px-2 py-1 text-text-primary"
                   title={job.gradEvidence ?? undefined}
                 >
                   {job.gradYearMin && job.gradYearMax

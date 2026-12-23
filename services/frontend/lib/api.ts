@@ -360,27 +360,6 @@ export class ApiClient {
     this.forgetSession();
   }
 
-  // Jobs
-  async getJobs(params?: URLSearchParams) {
-    const qs = params ? `?${params.toString()}` : '';
-    return this.request<{
-      items: Array<{
-        jobId: string;
-        title: string;
-        company: string;
-        location: string;
-        employmentType: string;
-        postedAt: string;
-        applyUrl: string;
-        companyTier: string | null;
-        experienceLevel: string | null;
-      }>;
-      page: number;
-      size: number;
-      total: number;
-    }>(`/api/v1/jobs${qs}`);
-  }
-
   // Resumes
   async uploadResume(file: File, label?: string) {
     const formData = new FormData();

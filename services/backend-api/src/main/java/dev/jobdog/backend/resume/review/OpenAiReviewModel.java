@@ -2,7 +2,6 @@ package dev.jobdog.backend.resume.review;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.theokanning.openai.completion.chat.ChatMessage;
 import dev.jobdog.backend.config.OpenAIProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -37,7 +36,7 @@ public class OpenAiReviewModel implements ReviewModel {
     }
 
     @Override
-    public String answer(List<ChatMessage> messages) {
+    public String answer(List<ModelMessage> messages) {
         JsonNode response = http.post().uri(ADDRESS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
@@ -45,7 +44,7 @@ public class OpenAiReviewModel implements ReviewModel {
                         "temperature", 0,
                         "max_tokens", MAX_ANSWER_TOKENS,
                         "messages", messages.stream()
-                                .map(message -> Map.of("role", message.getRole(), "content", message.getContent())).toList(),
+                                .map(message -> Map.of("role", message.role(), "content", message.content())).toList(),
                         "response_format", Map.of("type", "json_schema",
                                 "json_schema", Map.of("name", "resume_review", "strict", true, "schema", schema))))
                 .retrieve()

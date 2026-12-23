@@ -18,7 +18,7 @@ export default function UsageReport({ data }: { data: AdminOverview }) {
   return (
     <section aria-labelledby="usage">
       <h2 id="usage" className="mb-2 font-mono text-sm font-bold text-text-primary">By week</h2>
-      <div className="overflow-x-auto border border-black/20 bg-white">
+      <div role="region" aria-labelledby="usage" tabIndex={0} className="overflow-x-auto border border-black/20 bg-white">
         <table className="w-full min-w-[560px] text-right font-mono text-sm">
           <thead>
             <tr className="border-b border-black/20 text-xs text-text-secondary">

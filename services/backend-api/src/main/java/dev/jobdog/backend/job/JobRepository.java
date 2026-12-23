@@ -15,14 +15,6 @@ import java.util.UUID;
 
 public interface JobRepository extends JpaRepository<JobEntity, UUID> {
 
-    @Query("SELECT j FROM JobEntity j WHERE j.status = :status ORDER BY COALESCE(j.postedAt, j.createdAt) DESC")
-    Page<JobEntity> findByStatusOrderByEffectiveDateDesc(
-            @Param("status") JobStatus status,
-            Pageable pageable
-    );
-
-    Page<JobEntity> findByStatus(JobStatus status, Pageable pageable);
-
     // CAST(... AS string) on every nullable String parameter that is used inside a
     // function call (LOWER, CONCAT) is required, not decorative: PostgreSQL's JDBC
     // driver cannot infer a type for an untyped NULL parameter, defaults it to
@@ -120,6 +112,6 @@ public interface JobRepository extends JpaRepository<JobEntity, UUID> {
     @Query("SELECT j FROM JobEntity j WHERE LOWER(j.company) = LOWER(:company)")
     List<JobEntity> findByCompanyIgnoreCase(@Param("company") String company);
 
-    @Query("SELECT MAX(COALESCE(j.postedAt, j.scrapedAt)) FROM JobEntity j WHERE j.status = dev.jobdog.backend.job.JobStatus.ACTIVE")
-    java.time.Instant findLatestEffectiveDateForActiveJobs();
+    @Query("SELECT MAX(j.scrapedAt) FROM JobEntity j WHERE j.status = dev.jobdog.backend.job.JobStatus.ACTIVE")
+    Instant findLastScrape();
 }

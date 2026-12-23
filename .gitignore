@@ -12,3 +12,4 @@ services/scraper-worker/bin/
 *-dump.sql
 SENIOR_ENGINEER_AUDIT.md
 INFRASTRUCTURE_PREP.md__pycache__/
+/services/scraper-worker/scraper-worker

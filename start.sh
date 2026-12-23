@@ -41,7 +41,7 @@ if [ ! -f .env ]; then
     echo "✅ Generated secure JWT secret"
     echo ""
     echo "⚠️  IMPORTANT: Edit .env and add your API keys:"
-    echo "   - APP_OPENAI_API_KEY (required for resume parsing)"
+    echo "   - APP_OPENAI_API_KEY (required for resume reviews)"
     echo "   - APP_R2_* credentials (required for resume uploads)"
     echo ""
     read -p "Press Enter after you've updated .env, or Ctrl+C to exit..."
@@ -56,7 +56,7 @@ if [ "$APP_JWT_SECRET" = "CHANGE_ME_TO_A_SECURE_32_CHAR_SECRET" ]; then
 fi
 
 if [ -z "$APP_OPENAI_API_KEY" ] || [ "$APP_OPENAI_API_KEY" = "sk-your-openai-api-key" ]; then
-    echo "⚠️  Warning: APP_OPENAI_API_KEY not set. Resume parsing will not work."
+    echo "⚠️  Warning: APP_OPENAI_API_KEY not set. Resume reviews will not work."
 fi
 
 if [ -z "$APP_R2_ACCESS_KEY" ] || [ "$APP_R2_ACCESS_KEY" = "your-r2-access-key" ]; then
@@ -90,21 +90,6 @@ for i in {1..30}; do
     sleep 1
 done
 
-# Wait for Redis
-echo "   Checking Redis..."
-for i in {1..30}; do
-    if docker exec jobdog-redis redis-cli ping &> /dev/null; then
-        echo "   ✅ Redis is ready"
-        break
-    fi
-    if [ $i -eq 30 ]; then
-        echo "   ❌ Redis failed to start"
-        docker-compose logs redis
-        exit 1
-    fi
-    sleep 1
-done
-
 # Wait for Backend API
 echo "   Checking Backend API..."
 for i in {1..60}; do
@@ -123,7 +108,6 @@ echo ""
 echo "✅ JobDog is running!"
 echo ""
 echo "📍 Access points:"
-echo "   Frontend:  http://localhost:3000"
 echo "   Backend:   http://localhost:8080"
 echo "   Health:    http://localhost:8080/actuator/health"
 echo ""
@@ -133,7 +117,5 @@ echo "   Stop services:    docker-compose down"
 echo "   Restart:          docker-compose restart"
 echo "   View status:      docker-compose ps"
 echo ""
-echo "📚 Documentation:"
-echo "   Deployment Guide: DEPLOYMENT_GUIDE.md"
-echo "   Audit Report:     CRITICAL_FIXES_IMPLEMENTED.md"
+echo "Next, start the frontend: see docs/dev-setup.md"
 echo ""

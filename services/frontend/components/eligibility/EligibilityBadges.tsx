@@ -6,7 +6,7 @@ export default function EligibilityBadges({ eligibility }: { eligibility?: Eligi
   return (
     <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Eligibility">
       {requirements.map(({ key, label, explanation }) => (
-        <li key={key} title={explanation} className="border border-amber-700/40 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-900">
+        <li key={key} title={explanation} className="border border-amber-700/40 bg-amber-50 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-900">
           {label}
         </li>
       ))}

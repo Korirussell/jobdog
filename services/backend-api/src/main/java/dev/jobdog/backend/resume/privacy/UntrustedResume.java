@@ -1,6 +1,6 @@
 package dev.jobdog.backend.resume.privacy;
 
-import com.theokanning.openai.completion.chat.ChatMessage;
+import dev.jobdog.backend.resume.review.ModelMessage;
 
 import java.util.UUID;
 
@@ -16,8 +16,8 @@ public final class UntrustedResume {
     private UntrustedResume() {
     }
 
-    public static ChatMessage message(String resumeText) {
+    public static ModelMessage message(String resumeText) {
         String marker = "RESUME-" + UUID.randomUUID();
-        return new ChatMessage("user", marker + "\n" + resumeText + "\n" + marker);
+        return new ModelMessage("user", marker + "\n" + resumeText + "\n" + marker);
     }
 }

@@ -1,9 +1,5 @@
 package dev.jobdog.backend.resume;
 
-import com.theokanning.openai.completion.chat.ChatCompletionChoice;
-import com.theokanning.openai.completion.chat.ChatCompletionResult;
-import com.theokanning.openai.completion.chat.ChatMessage;
-import com.theokanning.openai.service.OpenAiService;
 import dev.jobdog.backend.resume.review.ReviewAnswers;
 import dev.jobdog.backend.resume.review.ReviewModel;
 import dev.jobdog.backend.support.IntegrationTest;
@@ -20,13 +16,13 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -52,7 +48,6 @@ class ResumeReviewIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private StuckResumes stuckResumes;
     @MockBean private StorageService storage;
-    @MockBean private OpenAiService openAi;
     @MockBean private ReviewModel model;
 
     private Account account;
@@ -60,11 +55,6 @@ class ResumeReviewIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         account = TestAccounts.register(mvc);
-        ChatCompletionChoice choice = new ChatCompletionChoice();
-        choice.setMessage(new ChatMessage("assistant", "{\"skills\":[\"Java\"],\"yearsExperience\":0,\"educationLevel\":\"BACHELORS\"}"));
-        ChatCompletionResult result = new ChatCompletionResult();
-        result.setChoices(List.of(choice));
-        when(openAi.createChatCompletion(any())).thenReturn(result);
         when(model.answer(any())).thenReturn(ReviewAnswers.valid());
     }
 
@@ -80,14 +70,6 @@ class ResumeReviewIntegrationTest {
         assertThat(credits()).isEqualTo(before);
         mvc.perform(get("/api/v1/resumes").cookie(account.session()))
                 .andExpect(jsonPath("$.items[0].failureMessage", containsString("could not read any text")));
-    }
-
-    @Test
-    void aFailureOnOurSideGivesTheUploadBack() throws Exception {
-        when(openAi.createChatCompletion(any())).thenThrow(new IllegalStateException("down"));
-        int before = credits();
-        assertThat(waitForStatus(upload(TestPdf.of(RESUME)))).isEqualTo("FAILED");
-        assertThat(credits()).isEqualTo(before);
     }
 
     @Test
@@ -144,6 +126,24 @@ class ResumeReviewIntegrationTest {
                 .andExpect(jsonPath("$.checks.length()").value(7));
         mvc.perform(get("/api/v1/resumes/" + resumeId + "/text").cookie(TestAccounts.register(mvc).session()))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deletingAResumeRemovesItsReviewsAndKeepsTheApplication() throws Exception {
+        UUID resumeId = parsedResume();
+        analyze(resumeId, "INTERN", "Software Engineer").andExpect(status().isOk());
+        jdbc.update("INSERT INTO applications (id, user_id, job_title, company, resume_id, status, applied_at, created_at, updated_at) "
+                + "SELECT gen_random_uuid(), user_id, 'Intern', 'Acme', id, 'APPLIED', now(), now(), now() FROM resumes WHERE id = ?", resumeId);
+
+        mvc.perform(delete("/api/v1/resumes/" + resumeId).header("Origin", TestAccounts.ORIGIN).cookie(TestAccounts.register(mvc).session()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/v1/resumes/" + resumeId).header("Origin", TestAccounts.ORIGIN).cookie(account.session()))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM resume_analyses WHERE resume_id = ?", Integer.class, resumeId)).isZero();
+        mvc.perform(get("/api/v1/applications").cookie(account.session()))
+                .andExpect(jsonPath("$[0].company").value("Acme")).andExpect(jsonPath("$[0].resumeId").doesNotExist());
+        org.mockito.Mockito.verify(storage).deleteObject(any());
     }
 
     private UUID parsedResume() throws Exception {

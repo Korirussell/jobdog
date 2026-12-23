@@ -16,8 +16,8 @@ Live job board and AI resume reviewer for software interns and new graduates.
 
 | Service | Test | Other checks |
 |---|---|---|
-| Frontend | `npx vitest run` | `npx tsc --noEmit`, `npx eslint .`, `npm run build` |
-| Backend | `mvn -B test` | Integration tests run when `TEST_DATABASE_URL` is set and Redis is on port 6379 |
+| Frontend | `npx vitest run` | `npx playwright test`, `npx tsc --noEmit`, `npx eslint .`, `npm run build` |
+| Backend | `mvn -B test` | Integration tests run when `TEST_DATABASE_URL` is set |
 | Scraper | `go test ./...` | `go vet ./...` |
 
 ## Rules

@@ -21,7 +21,8 @@
   /* Text - retro brown/charcoal (high contrast) */
   --text-primary: #3E2723;
   --text-secondary: #6D4C41;
-  --text-tertiary: #8D6E63;
+  --text-tertiary: #75594E;
+  --focus: #7A4A00;
   
   /* Neutrals - beige-tinted grays */
   --gray-50: #FAF8F6;
@@ -70,7 +71,8 @@
   
   --text-primary: #F5F0EA;
   --text-secondary: #C4B8AE;
-  --text-tertiary: #8A7D72;
+  --text-tertiary: #A89C91;
+  --focus: #FFD166;
   
   --gray-50: #1A1A1A;
   --gray-100: #242424;
@@ -162,12 +164,42 @@
   color: #3E2723 !important;
 }
 
+/* Status colors: the light shades are unreadable on dark surfaces, and pale panels glare. */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-theme="dark"] :is(.text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900) { color: #FCA5A5 !important; }
+[data-theme="dark"] :is(.text-emerald-600, .text-emerald-700, .text-emerald-800) { color: #6EE7B7 !important; }
+[data-theme="dark"] :is(.text-amber-700, .text-amber-800, .text-amber-900) { color: #FCD34D !important; }
+[data-theme="dark"] .text-orange-700 { color: #FDBA74 !important; }
+[data-theme="dark"] .text-lime-700 { color: #BEF264 !important; }
+[data-theme="dark"] :is(.bg-red-50, .bg-red-100) { background-color: #3B1717 !important; }
+[data-theme="dark"] .bg-emerald-50 { background-color: #0E2E22 !important; }
+[data-theme="dark"] .bg-amber-50 { background-color: #33260B !important; }
+[data-theme="dark"] .bg-orange-50 { background-color: #35200F !important; }
+[data-theme="dark"] .bg-lime-50 { background-color: #202B0C !important; }
+[data-theme="dark"] :is(.border-red-300, .border-red-400, .border-red-700) { border-color: #B45353 !important; }
+[data-theme="dark"] :is(.border-emerald-200, .border-emerald-300, .border-emerald-600) { border-color: #2F8F6B !important; }
+[data-theme="dark"] :is(.border-amber-300, .border-amber-600, .border-amber-700, .border-amber-700\/40) { border-color: #A97B1E !important; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @theme inline {
   /* Colors */
   --color-primary: var(--primary);
   --color-primary-light: var(--primary-light);
   --color-primary-dark: var(--primary-dark);
-  --color-white: var(--white);
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-info: var(--info);
@@ -220,48 +252,6 @@ body {
   image-rendering: pixelated;
   image-rendering: -moz-crisp-edges;
   image-rendering: crisp-edges;
-}
-
-/* Modern utility classes */
-.shadow-xs {
-  box-shadow: var(--shadow-xs);
-}
-
-.shadow-sm {
-  box-shadow: var(--shadow-sm);
-}
-
-.shadow-md {
-  box-shadow: var(--shadow-md);
-}
-
-.shadow-lg {
-  box-shadow: var(--shadow-lg);
-}
-
-.shadow-xl {
-  box-shadow: var(--shadow-xl);
-}
-
-/* Smooth transitions */
-.transition-smooth {
-  transition: all 200ms ease;
-}
-
-/* Card hover effect - subtle lift */
-.card-hover {
-  transition: transform 200ms ease, box-shadow 200ms ease;
-}
-
-.card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-}
-
-/* Backdrop blur utility */
-.backdrop-blur {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 /* iOS safe area insets — handles notch, home indicator, Dynamic Island */

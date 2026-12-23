@@ -14,17 +14,17 @@ public class StuckResumes {
     private static final Duration LONGEST_READ = Duration.ofMinutes(15);
 
     private final ResumeRepository resumes;
-    private final ResumeParsingTransactionHelper parsing;
+    private final ResumeReading reading;
 
-    public StuckResumes(ResumeRepository resumes, ResumeParsingTransactionHelper parsing) {
+    public StuckResumes(ResumeRepository resumes, ResumeReading reading) {
         this.resumes = resumes;
-        this.parsing = parsing;
+        this.reading = reading;
     }
 
     @Scheduled(initialDelay = 1, fixedDelay = 10, timeUnit = TimeUnit.MINUTES)
     public void giveUp() {
         resumes.findByStatusInAndUploadedAtBefore(
                         List.of(ResumeStatus.UPLOADED, ResumeStatus.PROCESSING), Instant.now().minus(LONGEST_READ))
-                .forEach(resume -> parsing.markFailed(resume.getId(), FailureReason.INTERRUPTED));
+                .forEach(resume -> reading.giveBack(resume.getId(), FailureReason.INTERRUPTED));
     }
 }

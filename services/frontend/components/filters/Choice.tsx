@@ -12,8 +12,8 @@ export default function Choice({ selected, onClick, title, children }: ChoicePro
       onClick={onClick}
       title={title}
       aria-pressed={selected}
-      className={`min-h-9 border px-3 py-1.5 font-mono text-xs font-bold transition-colors ${selected
-        ? 'border-black bg-primary text-[#3E2723]!'
+      className={`min-h-9 shrink-0 border px-3 py-1.5 font-mono text-xs font-bold transition-colors ${selected
+        ? 'border-black bg-primary'
         : 'border-black/20 bg-white text-text-secondary hover:border-black/50 hover:text-text-primary'}`}
     >
       {children}

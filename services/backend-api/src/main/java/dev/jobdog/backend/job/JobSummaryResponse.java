@@ -17,7 +17,6 @@ public record JobSummaryResponse(
         Instant addedAt,
         String jobStatus,
         String applyUrl,
-        Integer matchPercentage,
         String companyTier,
         String experienceLevel,
         String entryType,

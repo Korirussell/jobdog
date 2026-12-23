@@ -1,6 +1,5 @@
 package dev.jobdog.backend.job;
 
-import dev.jobdog.backend.matching.LocalMatchingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -18,61 +17,24 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/**
- * Service layer for job listing and retrieval operations.
- * Implements business logic for job filtering, pagination, and personalized matching.
- * Demonstrates Service Layer pattern and Dependency Injection.
- */
 @Service
 public class JobService {
 
     private final JobRepository jobRepository;
-    private final LocalMatchingService localMatchingService;
     private final MergedJobs mergedJobs;
 
-    /**
-     * Constructor injection of dependencies (IoC principle).
-     * @param jobRepository Data access layer for job entities
-     * @param localMatchingService Deterministic matching algorithm for user-job fit
-     */
-    public JobService(JobRepository jobRepository, LocalMatchingService localMatchingService, MergedJobs mergedJobs) {
+    public JobService(JobRepository jobRepository, MergedJobs mergedJobs) {
         this.jobRepository = jobRepository;
-        this.localMatchingService = localMatchingService;
         this.mergedJobs = mergedJobs;
     }
 
-    /**
-     * Retrieves paginated job listings with optional filtering.
-     * For authenticated users, calculates match percentage based on resume profile.
-     * Uses read-only transaction for performance optimization.
-     * 
-     * @param filter Pagination and filter criteria
-     * @param userId Optional user ID for personalized matching (null for anonymous)
-     * @return Paginated job list with match scores and metadata
-     */
     @Transactional(readOnly = true)
-    public JobListResponse listActiveJobs(JobFilterRequest filter, UUID userId) {
+    public JobListResponse listActiveJobs(JobFilterRequest filter) {
         Page<JobEntity> jobPage = findOpenJobs(filter, Instant.EPOCH);
 
         List<JobSummaryResponse> items = jobPage.getContent()
                 .stream()
-                .map(job -> {
-                    // Calculate local match percentage if user is authenticated
-                    Integer matchPercentage = null;
-                    if (userId != null) {
-                        try {
-                            matchPercentage = localMatchingService.calculateUserJobMatch(
-                                userId,
-                                job.getDescriptionText()
-                            );
-                        } catch (Exception e) {
-                            // If matching fails, just return null - don't break the feed
-                        }
-                    }
-
-                    String companyTier = CompanyTier.lookup(job.getCompany());
-
-                    return new JobSummaryResponse(
+                .map(job -> new JobSummaryResponse(
                             job.getId(),
                             job.getTitle(),
                             job.getCompany(),
@@ -83,8 +45,7 @@ public class JobService {
                             job.getCreatedAt(),
                             job.getStatus().name(),
                             job.getSourceUrl(),
-                            matchPercentage,
-                            companyTier,
+                            CompanyTier.lookup(job.getCompany()),
                             job.getExperienceLevel(),
                             job.getEntryType(),
                             job.getGradYearMin() == null ? null : job.getGradYearMin().intValue(),
@@ -92,12 +53,10 @@ public class JobService {
                             job.getSalaryRaw(),
                             job.getRoleCategory(),
                             job.getFacts().eligibility(),
-                            job.getFacts().pay()
-                    );
-                })
+                            job.getFacts().pay()))
                 .toList();
 
-        Instant lastSync = jobRepository.findLatestEffectiveDateForActiveJobs();
+        Instant lastSync = jobRepository.findLastScrape();
 
         return new JobListResponse(items, filter.page(), filter.size(), jobPage.getTotalElements(), lastSync);
     }
