@@ -1,28 +1,18 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
-import { api } from '@/lib/api';
+import { api, type AuthResult, type Profile } from '@/lib/api';
 
-interface User {
-  userId: string;
-  email: string;
-  displayName: string;
-  profileVisibility?: string;
-  shareName?: string | null;
-  shareResume?: boolean;
-  role?: string;
-  // Resume uploads left, and how many more job-link confirmations earn the next one.
-  resumeCredits?: number;
-  reportsToNextCredit?: number;
-}
+export type User = Profile;
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName: string) => Promise<void>;
+  register: (email: string, password: string, displayName: string) => Promise<AuthResult['status']>;
   logout: () => void;
-  setUserFromOAuth: (user: User) => void;
+  completeSocialSignIn: () => Promise<void>;
+  updateScoreSharing: (shared: boolean) => Promise<void>;
   updateShareName: (name: string) => Promise<void>;
   updateShareResume: (share: boolean) => Promise<void>;
   // Re-reads the signed-in user, e.g. after spending or earning an upload.
@@ -34,85 +24,54 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function toUser(data: {
-  userId: string;
-  email: string;
-  displayName: string;
-  profileVisibility?: string;
-  shareName?: string | null;
-  shareResume?: boolean;
-  role?: string;
-  resumeCredits?: number;
-  reportsToNextCredit?: number;
-}): User {
-  return {
-    userId: data.userId,
-    email: data.email,
-    displayName: data.displayName,
-    profileVisibility: data.profileVisibility,
-    shareName: data.shareName,
-    shareResume: data.shareResume,
-    role: data.role,
-    resumeCredits: data.resumeCredits,
-    reportsToNextCredit: data.reportsToNextCredit,
-  };
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
     try {
-      setUser(toUser(await api.me()));
+      setUser(await api.me());
     } catch {
       // Leave whatever we had; a failed refresh shouldn't sign anyone out.
     }
   }, []);
 
   useEffect(() => {
-    const token = api.getToken();
-    if (token) {
-      api.me()
-        .then((data) => setUser(toUser(data)))
-        .catch(() => {
-          api.clearToken();
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+    api.restoreSession()
+      .then((mayBeSignedIn) => (mayBeSignedIn ? api.me() : null))
+      .then(setUser)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const data = await api.login(email, password);
-    setUser({
-      userId: data.userId,
-      email: data.email,
-      displayName: data.displayName,
-    });
+  const adopt = (data: AuthResult) => {
+    setUser({ userId: data.userId, email: data.email, displayName: data.displayName });
     refreshUser();
+  };
+
+  const login = async (email: string, password: string) => {
+    adopt(await api.login(email, password));
   };
 
   const register = async (email: string, password: string, displayName: string) => {
     const data = await api.register(email, password, displayName);
-    setUser({
-      userId: data.userId,
-      email: data.email,
-      displayName: data.displayName,
-    });
-    refreshUser();
+    if (data.status !== 'CHECK_EMAIL') adopt(data);
+    return data.status;
   };
 
   const logout = () => {
-    api.clearToken();
+    api.logout();
     setUser(null);
   };
 
-  const setUserFromOAuth = useCallback((oauthUser: User) => {
-    setUser(oauthUser);
-    refreshUser();
-  }, [refreshUser]);
+  const completeSocialSignIn = useCallback(async () => {
+    setUser(await api.me());
+  }, []);
+
+  const updateScoreSharing = async (shared: boolean) => {
+    const data = await api.updateProfile({ profileVisibility: shared ? 'PUBLIC' : 'PRIVATE' });
+    setUser((current) => current ? { ...current, profileVisibility: data.profileVisibility, shareResume: data.shareResume } : current);
+  };
 
   const updateShareName = async (name: string) => {
     const data = await api.updateProfile({ shareName: name });
@@ -121,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateShareResume = async (share: boolean) => {
     const data = await api.updateProfile({ shareResume: share });
-    setUser((current) => current ? { ...current, shareResume: data.shareResume } : current);
+    setUser((current) => current ? { ...current, shareResume: data.shareResume, profileVisibility: data.profileVisibility } : current);
   };
 
   const applyCredits = useCallback((resumeCredits: number, reportsToNextCredit: number) => {
@@ -134,7 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     register,
     logout,
-    setUserFromOAuth,
+    completeSocialSignIn,
+    updateScoreSharing,
     updateShareName,
     updateShareResume,
     refreshUser,

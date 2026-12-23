@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { messageFrom } from '@/lib/errors';
 
 const API_BASE = process.env.NODE_ENV === 'production' ? (process.env.NEXT_PUBLIC_API_URL || '') : (process.env.NEXT_PUBLIC_API_URL ?? '');
 
@@ -15,6 +17,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -28,6 +31,8 @@ export default function LoginPage() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('error') === 'oauth_failed') {
       setError('OAuth login failed. Please try again or use email/password.');
+    } else if (params.get('error') === 'email_unverified') {
+      setError('That provider has not verified your email address. Verify it there, then try again.');
     } else if (params.get('session') === 'expired') {
       setError('Your session expired. Please log in again.');
     }
@@ -46,18 +51,25 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     setLoading(true);
 
     try {
       if (isLogin) {
         await login(email, password);
       } else {
-        await register(email, password, displayName);
+        const status = await register(email, password, displayName);
+        if (status === 'CHECK_EMAIL') {
+          setNotice('Check your email to finish setting up your account, then log in.');
+          setIsLogin(true);
+          setLoading(false);
+          return;
+        }
       }
       // Use replace so the login page isn't in browser history
       router.replace('/');
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed');
+    } catch (failure) {
+      setError(messageFrom(failure));
       setLoading(false);
     }
     // Don't set loading=false on success — page is navigating away
@@ -155,6 +167,10 @@ export default function LoginPage() {
             </div>
           )}
 
+          {notice && (
+            <p role="status" className="border-2 border-emerald-300 bg-emerald-50 p-3 font-mono text-sm text-emerald-800">{notice}</p>
+          )}
+
           {!isLogin && (
             <div>
               <label className="mb-1 block font-mono text-xs font-bold uppercase text-text-secondary">
@@ -204,6 +220,12 @@ export default function LoginPage() {
             {loading ? '...' : isLogin ? '> LOGIN' : '> REGISTER'}
           </button>
         </form>
+
+        {isLogin && (
+          <Link href="/forgot-password" className="mt-4 block text-center font-mono text-sm text-text-secondary underline hover:text-text-primary">
+            Forgot your password?
+          </Link>
+        )}
 
         {/* Toggle */}
         <div className="mt-6 text-center">

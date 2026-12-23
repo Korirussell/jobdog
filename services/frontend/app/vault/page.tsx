@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import TopBar from '@/components/TopBar';
 import AuthGuard from '@/components/AuthGuard';
+import ShareScoreControls from '@/components/account/ShareScoreControls';
 import { api, ResumeAnalysis, BulletFeedback, RecruiterTakeItem, AtsParsedSections } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { getTier } from '@/lib/tiers';
@@ -123,7 +124,7 @@ function BulletCard({ bullet, index }: { bullet: BulletFeedback; index: number }
 type AnalysisTab = 'overview' | 'atsview' | 'recruiter' | 'bullets';
 
 export default function VaultPage() {
-  const { user, refreshUser, updateShareResume } = useAuth();
+  const { user, refreshUser } = useAuth();
   // undefined until the profile has loaded; never block an upload on a guess.
   const outOfUploads = user?.resumeCredits !== undefined && user.resumeCredits <= 0;
 
@@ -311,33 +312,14 @@ export default function VaultPage() {
 
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
           {/* Header */}
-          <div className="mb-6 flex items-start justify-between gap-4">
+          <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row">
             <div>
               <h1 className="font-mono text-2xl font-bold text-text-primary">Resume Vault</h1>
               <p className="mt-1 font-mono text-sm text-text-secondary">
                 FAANG-grade analysis · Section scoring · ATS check
               </p>
             </div>
-            {user && (
-              <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <a
-                href={`/u/${user.userId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 flex items-center gap-1.5 border border-black/20 bg-white px-3 py-1.5 font-mono text-[10px] font-bold text-text-secondary transition-colors hover:border-black/40 hover:text-text-primary"
-              >
-                🔗 Share Profile
-              </a>
-              <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[10px] text-text-secondary">
-                <input
-                  type="checkbox"
-                  checked={user.shareResume ?? false}
-                  onChange={(e) => { updateShareResume(e.target.checked).catch(() => {}); }}
-                />
-                Show my resume + ATS view on the link
-              </label>
-              </div>
-            )}
+            <div className="shrink-0"><ShareScoreControls /></div>
           </div>
 
           <div className="flex gap-6 lg:flex-row flex-col">
