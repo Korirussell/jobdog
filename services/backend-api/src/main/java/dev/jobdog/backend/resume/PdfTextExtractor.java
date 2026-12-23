@@ -14,7 +14,7 @@ public class PdfTextExtractor {
 
     private static final Logger log = LoggerFactory.getLogger(PdfTextExtractor.class);
 
-    private static final int SHORTEST_RESUME = 200;
+    private static final int SHORTEST_RESUME = 100;
 
     public static boolean isReadable(String text) {
         return text != null && text.replaceAll("\\s+", "").length() >= SHORTEST_RESUME;
