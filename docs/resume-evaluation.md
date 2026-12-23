@@ -16,7 +16,10 @@ that is about $0.13. A retry can double a request, so set aside $0.30.
 
 ## Run it
 
-From `services/backend-api`, with your own key:
+In GitHub: add a repository secret named `OPENAI_API_KEY`, then start the Resume evaluation workflow from the Actions tab. Each start costs
+the amount above.
+
+Or from `services/backend-api`, with your own key:
 
 ```
 RUN_PAID_RESUME_EVALUATION=yes OPENAI_API_KEY=... mvn -B test -Dtest=ResumeEvaluation
