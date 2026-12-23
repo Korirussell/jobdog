@@ -9,14 +9,16 @@ export default function PrivacyPage() {
       <p>JobDog is a job board and resume reviewer run by one developer. This page says what we keep, why, and how to remove it.</p>
 
       <h2>If you only browse</h2>
-      <p>You do not need an account. We use Vercel Analytics to count page views. It does not use cookies.</p>
+      <p>You do not need an account. We use Vercel Analytics to count page views. It does not use cookies. We also keep daily totals of visits and Apply clicks, with nothing that identifies you.</p>
 
       <h2>If you create an account</h2>
       <ul>
         <li>Your email, display name and, if you chose one, a scrambled (hashed) password.</li>
         <li>If you sign in with Google or GitHub, the ID and verified email they give us. We never see your password there.</li>
         <li>The jobs you save, the applications you track, your notes, and your answers about whether links work.</li>
+        <li>Your email alerts, and which jobs we have already emailed you.</li>
         <li>When you were last active.</li>
+        <li>If you ask for emails, our email provider, Resend, receives your address and the message.</li>
         <li>One cookie that keeps you signed in for up to 7 days.</li>
       </ul>
 

@@ -67,7 +67,7 @@ public class DigestSender {
     private MailMessage message(Pending digest) {
         String text = digest.body() + "You get this because you asked JobDog for email alerts.\n"
                 + "Change your alerts: " + site.frontendBaseUrl() + "/alerts\n"
-                + "Stop these emails: " + site.frontendBaseUrl() + "/unsubscribe#key=" + digest.unsubscribeKey() + "\n";
+                + "Stop these emails: " + site.frontendBaseUrl() + "/unsubscribe#token=" + digest.unsubscribeKey() + "\n";
         return new MailMessage(digest.email(), digest.subject(), text, "digest-" + digest.id(), Map.of(
                 "List-Unsubscribe", "<" + properties.apiBaseUrl() + "/api/v1/public/alerts/unsubscribe?key=" + digest.unsubscribeKey() + ">",
                 "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));

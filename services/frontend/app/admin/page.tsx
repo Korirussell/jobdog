@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import TopBar from '@/components/TopBar';
 import AuthGuard from '@/components/AuthGuard';
+import UsageReport from '@/components/admin/UsageReport';
 import { api, type AdminOverview } from '@/lib/api';
 
 function Stat({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
@@ -63,6 +64,7 @@ export default function AdminPage() {
           <p className="animate-pulse font-mono text-sm text-text-secondary">Loading...</p>
         ) : (
           <div className="space-y-8">
+            <UsageReport data={data} />
             <section>
               <h2 className="mb-2 font-mono text-[11px] font-bold uppercase text-text-tertiary">People</h2>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

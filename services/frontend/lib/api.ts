@@ -1,3 +1,4 @@
+import type { AlertCriteria } from './jobs/filters';
 import { sessionStorageHints } from './session/storage';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
@@ -141,6 +142,12 @@ export interface SavedJob {
   savedAt: string;
 }
 
+export interface AlertOverview {
+  emailsOn: boolean;
+  closedJobNews: boolean;
+  alerts: Array<{ alertId: string; name: string; createdAt: string }>;
+}
+
 export type ReportVerdict = 'WORKS' | 'DEAD';
 
 export interface ReportResult {
@@ -163,6 +170,8 @@ export interface AdminOverview {
     active30d: number;
     viaSocialLogin: number;
   };
+  weeks?: Array<{ weeksAgo: number; visits: number; applyClicks: number; shares: number; signups: number; uploads: number; alerts: number }>;
+  returns?: { eligible7d: number; returned7d: number; eligible30d: number; returned30d: number };
   signupsByDay: Array<{ day: string; signups: number }>;
   engagement: {
     resumes: number;
@@ -430,6 +439,27 @@ export class ApiClient {
 
   async deleteApplication(applicationId: string) {
     return this.request<void>(`/api/v1/applications/${applicationId}`, { method: 'DELETE' });
+  }
+
+  // Alerts
+  async getAlerts() {
+    return this.request<AlertOverview>('/api/v1/alerts');
+  }
+
+  async createAlert(name: string, criteria: AlertCriteria) {
+    return this.request<AlertOverview>('/api/v1/alerts', { method: 'POST', body: JSON.stringify({ name, criteria }) });
+  }
+
+  async setAlertPreferences(emailsOn: boolean, closedJobNews: boolean) {
+    return this.request<AlertOverview>('/api/v1/alerts/preferences', { method: 'PUT', body: JSON.stringify({ emailsOn, closedJobNews }) });
+  }
+
+  async deleteAlert(alertId: string) {
+    return this.request<AlertOverview>(`/api/v1/alerts/${alertId}`, { method: 'DELETE' });
+  }
+
+  async unsubscribe(key: string) {
+    return this.request<void>(`/api/v1/public/alerts/unsubscribe?key=${encodeURIComponent(key)}`, { method: 'POST' });
   }
 
   // Saved Jobs

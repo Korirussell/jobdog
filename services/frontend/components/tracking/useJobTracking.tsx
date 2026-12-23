@@ -6,6 +6,7 @@ import ReturnPrompt from '@/components/tracking/ReturnPrompt';
 import { pendingOpen, type OpenedJob } from '@/components/tracking/pendingOpen';
 import { useApplications, wasSubmitted } from '@/components/tracking/useApplications';
 import { useJobReports } from '@/components/tracking/useJobReports';
+import { countUsage } from '@/lib/usage';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function useJobTracking() {
@@ -34,6 +35,7 @@ export function useJobTracking() {
   }, [isAuthenticated]);
 
   const openJob = useCallback((job: OpenedJob, url?: string) => {
+    countUsage('APPLY_CLICK');
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
     if (!isAuthenticated) return;
     recordOpened(job.jobId);

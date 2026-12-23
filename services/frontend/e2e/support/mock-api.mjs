@@ -8,6 +8,7 @@ const JOBS = [
   { n: 2, title: 'Frontend Engineer Intern', company: 'Contoso', tab: 'INTERN', role: 'SOFTWARE' },
   { n: 3, title: 'Data Science Intern', company: 'Initech', tab: 'INTERN', role: 'DATA_ML' },
   { n: 4, title: 'Software Engineer, New Grad 2027', company: 'Globex', tab: 'NEW_GRAD_COHORT', role: 'SOFTWARE' },
+  { n: 9, title: 'Closed Intern', company: 'Hooli', tab: 'INTERN', role: 'SOFTWARE', closed: true },
 ];
 
 let state;
@@ -16,14 +17,14 @@ function reset({ resumes = 0 } = {}) {
     resumes: Array.from({ length: resumes }, (_, i) => ({
       resumeId: id(100 + i), label: 'default', originalFilename: `resume-${i + 1}.pdf`, status: 'PARSED', uploadedAt: now(),
     })),
-    applications: [], saved: [], closed: new Set(), failNext: null, nextId: 500,
+    applications: [], saved: [], alerts: { emailsOn: false, closedJobNews: false, alerts: [] }, closed: new Set(), failNext: null, nextId: 500,
   };
 }
 reset();
 
-const toJob = ({ n, title, company, tab, role }) => ({
+const toJob = ({ n, title, company, tab, role, closed }) => ({
   jobId: id(n), title, company, location: 'Austin, TX', employmentType: 'INTERNSHIP', postedAt: '2026-12-01T00:00:00Z', scrapedAt: now(),
-  addedAt: '2026-12-01T00:00:00Z', jobStatus: state.closed.has(id(n)) ? 'CLOSED' : 'ACTIVE', applyUrl: `http://localhost:8099/posting/${n}`,
+  addedAt: '2026-12-01T00:00:00Z', jobStatus: closed || state.closed.has(id(n)) ? 'CLOSED' : 'ACTIVE', applyUrl: `http://localhost:8099/posting/${n}`,
   companyTier: null, experienceLevel: null, entryType: tab, gradYearMin: null, gradYearMax: null, salaryRaw: null, roleCategory: role,
   eligibility: { noSponsorship: false, citizenshipRequired: false, clearanceRequired: false, advancedDegree: false, evidence: {} },
   pay: null, description: 'Build things.',
@@ -48,7 +49,7 @@ function addApplication(fields) {
   return application;
 }
 
-const user = { userId: id(900), email: 'sam@example.com', displayName: 'Sam', emailVerified: true, hasPassword: true, profileVisibility: 'PRIVATE', role: 'USER', resumeCredits: 2, reportsToNextCredit: 3 };
+const user = { userId: id(900), email: 'sam@example.com', displayName: 'Sam', emailVerified: true, emailEnabled: true, hasPassword: true, profileVisibility: 'PRIVATE', role: 'USER', resumeCredits: 2, reportsToNextCredit: 3 };
 
 const routes = [
   ['POST', '/test/reset', (_, body) => reset(body)],
@@ -59,9 +60,22 @@ const routes = [
     const tabs = (query.get('entryTypes') ?? '').split(',');
     const roles = (query.get('roles') ?? 'SOFTWARE').split(',');
     const search = (query.get('search') ?? '').toLowerCase();
-    const items = JOBS.filter((job) => tabs.includes(job.tab) && roles.includes(job.role) && `${job.title} ${job.company}`.toLowerCase().includes(search)).map(toJob);
+    const items = JOBS.filter((job) => !job.closed && tabs.includes(job.tab) && roles.includes(job.role) && `${job.title} ${job.company}`.toLowerCase().includes(search)).map(toJob);
     return { items, page: 0, size: 25, total: items.length, lastSync: now() };
   }],
+  ['GET', '/api/v1/jobs/open-index', () => JOBS.map(toJob).filter(({ jobStatus }) => jobStatus === 'ACTIVE').map(({ jobId, postedAt, addedAt }) => ({ jobId, postedAt, addedAt }))],
+  ['GET', '/api/v1/alerts', () => state.alerts],
+  ['POST', '/api/v1/alerts', (_, body) => {
+    state.alerts = { emailsOn: true, closedJobNews: true, alerts: [...state.alerts.alerts, { alertId: id(state.nextId++), name: body.name, createdAt: now() }] };
+    return state.alerts;
+  }],
+  ['PUT', '/api/v1/alerts/preferences', (_, body) => { state.alerts = { ...state.alerts, ...body }; return state.alerts; }],
+  ['DELETE', '/api/v1/alerts/:id', ({ params }) => {
+    state.alerts = { ...state.alerts, alerts: state.alerts.alerts.filter(({ alertId }) => alertId !== params[0]) };
+    return state.alerts;
+  }],
+  ['POST', '/api/v1/public/alerts/unsubscribe', () => { state.alerts = { ...state.alerts, emailsOn: false }; }],
+  ['POST', '/api/v1/public/usage/:id', () => undefined],
   ['GET', '/api/v1/jobs/:id', ({ params }) => findJob(params[0])],
   ['POST', '/api/v1/jobs/:id/applications/opened', ({ params }) => {
     const job = findJob(params[0]);
@@ -90,7 +104,7 @@ createServer((request, response) => {
   response.setHeader('Access-Control-Allow-Origin', request.headers.origin ?? '*');
   response.setHeader('Access-Control-Allow-Credentials', 'true');
   response.setHeader('Access-Control-Allow-Headers', 'content-type,authorization');
-  response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE');
+  response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE');
   if (request.method === 'OPTIONS') return response.end();
 
   let text = '';

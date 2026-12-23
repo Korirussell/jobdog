@@ -11,8 +11,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -50,7 +52,8 @@ public class DigestWriter {
     }
 
     @Transactional
-    public void writeFor(UUID userId, LocalDate day) {
+    public void writeFor(UUID userId, Instant now) {
+        LocalDate day = now.atZone(ZoneOffset.UTC).toLocalDate();
         int claimed = jdbc.update("UPDATE email_preferences SET last_checked_on = ? WHERE user_id = ? "
                 + "AND (last_checked_on IS NULL OR last_checked_on < ?)", day, userId, day);
         if (claimed == 0) {
@@ -64,8 +67,8 @@ public class DigestWriter {
 
         UUID digestId = UUID.randomUUID();
         DigestContent content = DigestContent.of(newJobs, closed.stream().map(SavedClosed::job).toList(), site.frontendBaseUrl());
-        jdbc.update("INSERT INTO alert_digests (id, user_id, day, status, subject, body) VALUES (?, ?, ?, 'PENDING', ?, ?)",
-                digestId, userId, day, content.subject(), content.body());
+        jdbc.update("INSERT INTO alert_digests (id, user_id, day, status, subject, body, created_at) VALUES (?, ?, ?, 'PENDING', ?, ?, ?)",
+                digestId, userId, day, content.subject(), content.body(), Timestamp.from(now));
         newJobs.values().stream().flatMap(List::stream).forEach(job ->
                 jdbc.update("INSERT INTO alert_deliveries (user_id, job_id, digest_id) VALUES (?, ?, ?)", userId, job.getId(), digestId));
         closed.forEach(saved -> jdbc.update("UPDATE saved_jobs SET closed_notice_at = now(), closed_notice_digest = ? WHERE id = ?",

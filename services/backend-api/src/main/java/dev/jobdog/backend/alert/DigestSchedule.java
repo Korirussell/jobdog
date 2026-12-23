@@ -44,7 +44,7 @@ public class DigestSchedule {
         if (now.atZone(ZoneOffset.UTC).getHour() >= properties.sendAfterHourUtc()) {
             for (UUID userId : writer.usersDueOn(today)) {
                 try {
-                    writer.writeFor(userId, today);
+                    writer.writeFor(userId, now);
                 } catch (RuntimeException failure) {
                     log.error("Could not prepare a digest for {}", userId, failure);
                 }

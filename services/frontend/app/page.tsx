@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import HomePageClient from '@/components/HomePageClient';
 import { filtersFromQuery, filtersToApi } from '@/lib/jobs/filters';
-import { fetchJobs } from '@/lib/public-jobs';
+import { fetchJobsOrFail } from '@/lib/public-jobs';
 
 const PAGE_SIZE = 25;
 export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Intern & New Grad Jobs | JobDog',
-  description: 'Browse active internship and new grad software roles with crawlable job pages and fresh listings from JobDog.',
+  description: 'Live software internships and new grad jobs from company boards and community lists, checked every two hours. Filter by role, sponsorship, citizenship and pay.',
+  alternates: { canonical: '/' },
 };
 
 export default async function Home({
@@ -22,7 +23,7 @@ export default async function Home({
   const params = filtersToApi(filtersFromQuery(query));
   params.set('page', String(safePage));
   params.set('size', String(PAGE_SIZE));
-  const data = await fetchJobs(params, { next: { revalidate } });
+  const data = await fetchJobsOrFail(params, { next: { revalidate } });
 
   return (
     <HomePageClient
