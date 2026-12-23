@@ -1,6 +1,8 @@
 package dev.jobdog.backend.resume;
 
 import dev.jobdog.backend.auth.CurrentUser;
+import dev.jobdog.backend.ratelimit.RateLimiter;
+import dev.jobdog.backend.ratelimit.RateLimits;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,10 +21,17 @@ public class ResumeAnalysisController {
 
     private final ResumeAnalysisService analysisService;
     private final CurrentUser currentUser;
+    private final RateLimiter rateLimiter;
+    private final RateLimits limits;
 
-    public ResumeAnalysisController(ResumeAnalysisService analysisService, CurrentUser currentUser) {
+    public ResumeAnalysisController(ResumeAnalysisService analysisService,
+                                    CurrentUser currentUser,
+                                    RateLimiter rateLimiter,
+                                    RateLimits limits) {
         this.analysisService = analysisService;
         this.currentUser = currentUser;
+        this.rateLimiter = rateLimiter;
+        this.limits = limits;
     }
 
     /** Returns the latest cached analysis for a resume, or 204 if none exists yet. */
@@ -39,8 +48,10 @@ public class ResumeAnalysisController {
     /** Triggers a fresh deep analysis. */
     @PostMapping
     public ResponseEntity<Map<String, Object>> analyze(@RequestBody AnalyzeRequest req) {
+        UUID userId = currentUser.require().userId();
+        rateLimiter.require(limits.analyses(), userId);
         ResumeAnalysisEntity entity = analysisService.analyze(
-                currentUser.require().userId(),
+                userId,
                 req.resumeId(),
                 req.userLevel(),
                 req.targetRole()

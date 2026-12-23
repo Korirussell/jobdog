@@ -1,4 +1,4 @@
-package dev.jobdog.backend.auth;
+package dev.jobdog.backend.auth.social;
 
 import dev.jobdog.backend.config.AppOAuthProperties;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,11 +14,11 @@ import java.io.IOException;
  * instead of Spring's default /login?error endpoint.
  */
 @Component
-public class OAuth2FailureHandler extends SimpleUrlAuthenticationFailureHandler {
+public class SocialLoginFailureHandler extends SimpleUrlAuthenticationFailureHandler {
 
     private final AppOAuthProperties oAuthProperties;
 
-    public OAuth2FailureHandler(AppOAuthProperties oAuthProperties) {
+    public SocialLoginFailureHandler(AppOAuthProperties oAuthProperties) {
         this.oAuthProperties = oAuthProperties;
     }
 

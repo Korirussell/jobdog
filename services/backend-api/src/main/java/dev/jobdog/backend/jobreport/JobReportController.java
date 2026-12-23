@@ -1,6 +1,8 @@
 package dev.jobdog.backend.jobreport;
 
 import dev.jobdog.backend.auth.CurrentUser;
+import dev.jobdog.backend.ratelimit.RateLimiter;
+import dev.jobdog.backend.ratelimit.RateLimits;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,17 +23,26 @@ public class JobReportController {
 
     private final JobReportService service;
     private final CurrentUser currentUser;
+    private final RateLimiter rateLimiter;
+    private final RateLimits limits;
 
-    public JobReportController(JobReportService service, CurrentUser currentUser) {
+    public JobReportController(JobReportService service,
+                               CurrentUser currentUser,
+                               RateLimiter rateLimiter,
+                               RateLimits limits) {
         this.service = service;
         this.currentUser = currentUser;
+        this.rateLimiter = rateLimiter;
+        this.limits = limits;
     }
 
     /** Body: {"jobId": "...", "verdict": "WORKS" | "DEAD"}. */
     @PostMapping
     public ResponseEntity<Map<String, Object>> report(@RequestBody Map<String, String> body) {
         UUID jobId = UUID.fromString(String.valueOf(body.get("jobId")));
-        return ResponseEntity.ok(service.report(currentUser.require().userId(), jobId, body.get("verdict")));
+        UUID userId = currentUser.require().userId();
+        rateLimiter.require(limits.reports(), userId);
+        return ResponseEntity.ok(service.report(userId, jobId, body.get("verdict")));
     }
 
     /** The signed-in user's own verdicts, keyed by job id. */

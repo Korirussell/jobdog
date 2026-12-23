@@ -58,7 +58,9 @@ public class JwtService {
     public boolean isTokenValid(String token, UserEntity user) {
         Claims claims = parseClaims(token);
         return user.getId().toString().equals(claims.getSubject())
-                && claims.getExpiration().toInstant().isAfter(Instant.now());
+                && claims.getExpiration().toInstant().isAfter(Instant.now())
+                && (user.getSessionsValidFrom() == null
+                    || !claims.getIssuedAt().toInstant().isBefore(user.getSessionsValidFrom()));
     }
 
     private Claims parseClaims(String token) {

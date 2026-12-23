@@ -4,21 +4,24 @@ import dev.jobdog.backend.resume.ResumeAnalysisRepository;
 import dev.jobdog.backend.resume.ResumeAnalysisService;
 import dev.jobdog.backend.resume.StorageService;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * The page behind a shared link. No login is needed to view it: handing someone the link
- * (the Share button) is the opt-in. The id in the URL is an unguessable UUID, and only a
+ * The page behind a shared link. It exists only while its owner has sharing turned on, and
+ * no login is needed to view it. The id in the URL is an unguessable UUID, and only a
  * name, the best resume score and its summary are exposed, never the email. The resume PDF
  * and ATS view are included only when the owner turns on share_resume.
  */
@@ -41,7 +44,8 @@ public class PublicProfileController {
     @GetMapping("/{userId}")
     public ResponseEntity<Map<String, Object>> getPublicProfile(@PathVariable UUID userId) {
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .filter(UserEntity::isScoreShared)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found"));
 
         Map<String, Object> profile = new LinkedHashMap<>();
         profile.put("userId", user.getId());
@@ -74,13 +78,14 @@ public class PublicProfileController {
     @GetMapping("/{userId}/resume")
     public ResponseEntity<byte[]> getSharedResume(@PathVariable UUID userId) {
         UserEntity user = userRepository.findById(userId).orElse(null);
-        if (user == null || !user.isShareResume()) {
+        if (user == null || !user.isScoreShared() || !user.isShareResume()) {
             return ResponseEntity.notFound().build();
         }
         // open-in-view is off, so read the storage key directly instead of walking analysis.getResume().
         return analysisRepository.findBestResumeStorageKeys(userId, PageRequest.of(0, 1)).stream().findFirst()
                 .map(key -> ResponseEntity.ok()
                         .contentType(MediaType.APPLICATION_PDF)
+                        .cacheControl(CacheControl.noStore())
                         .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=resume.pdf")
                         .header("X-Content-Type-Options", "nosniff")
                         .body(storageService.getObject(key)))

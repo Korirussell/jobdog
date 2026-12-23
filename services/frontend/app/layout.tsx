@@ -3,7 +3,8 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { Analytics } from "@vercel/analytics/next";
+import SiteAnalytics from "@/components/SiteAnalytics";
+import SiteFooter from "@/components/SiteFooter";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -68,11 +69,12 @@ export default function RootLayout({
         <ErrorBoundary>
           <AuthProvider>
             {children}
+            <SiteFooter />
           </AuthProvider>
         </ErrorBoundary>
         {/* Cookie-less visitor analytics (page views, referrers, countries). Shows up once
             Analytics is enabled for the project in the Vercel dashboard. */}
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

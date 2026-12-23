@@ -1,3 +1,5 @@
+import { sessionStorageHints } from './session/storage';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 if (!API_BASE) {
@@ -94,66 +96,79 @@ export interface AdminOverview {
   }>;
 }
 
+export interface AuthResult {
+  status?: 'SIGNED_IN' | 'CHECK_EMAIL';
+  userId: string;
+  email: string;
+  displayName: string;
+  token?: string | null;
+}
+
+export interface Profile {
+  userId: string;
+  email: string;
+  displayName: string;
+  emailVerified?: boolean;
+  emailEnabled?: boolean;
+  hasPassword?: boolean;
+  profileVisibility?: string;
+  shareName?: string | null;
+  shareResume?: boolean;
+  role?: string;
+  resumeCredits?: number;
+  reportsToNextCredit?: number;
+}
+
 export class ApiClient {
-  private token: string | null = null;
-
-  setToken(token: string) {
-    this.token = token;
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('jwt_token', token);
+  async restoreSession(): Promise<boolean> {
+    const legacyToken = sessionStorageHints.legacyToken();
+    if (legacyToken) {
+      const upgrade = await this.send('/api/v1/auth/session/upgrade', { method: 'POST' }).catch(() => null);
+      if (upgrade?.ok) {
+        sessionStorageHints.dropLegacyToken();
+        sessionStorageHints.markSignedIn();
+      } else if (upgrade?.status === 401) {
+        sessionStorageHints.clear();
+      }
     }
+    return sessionStorageHints.mayBeSignedIn();
   }
 
-  getToken() {
-    if (!this.token && typeof window !== 'undefined') {
-      this.token = localStorage.getItem('jwt_token');
-    }
-    return this.token;
+  keepLegacyToken(token: string) {
+    sessionStorageHints.keepLegacyToken(token);
   }
 
-  clearToken() {
-    this.token = null;
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('jwt_token');
+  forgetSession() {
+    sessionStorageHints.clear();
+  }
+
+  private startSession(data: AuthResult) {
+    if (data.status === 'SIGNED_IN') sessionStorageHints.markSignedIn();
+    else if (!data.status && data.token) sessionStorageHints.keepLegacyToken(data.token);
+  }
+
+  private send(endpoint: string, options: RequestInit = {}): Promise<Response> {
+    const headers = new Headers(options.headers);
+    const legacyToken = sessionStorageHints.legacyToken();
+    if (legacyToken) headers.set('Authorization', `Bearer ${legacyToken}`);
+    return fetch(`${API_BASE}${endpoint}`, { ...options, headers, credentials: 'include' });
+  }
+
+  private endExpiredSession(): never {
+    this.forgetSession();
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+      window.location.href = '/login?session=expired';
     }
+    throw new Error('Session expired. Please log in again.');
   }
 
   async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    if (options.headers instanceof Headers) {
-      options.headers.forEach((value, key) => {
-        headers[key] = value;
-      });
-    } else if (Array.isArray(options.headers)) {
-      for (const [key, value] of options.headers) {
-        headers[key] = value;
-      }
-    } else if (options.headers) {
-      Object.assign(headers, options.headers as Record<string, string>);
-    }
-
-    const token = this.getToken();
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-      ...options,
-      headers,
-    });
+    const headers = new Headers(options.headers);
+    if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    const response = await this.send(endpoint, { ...options, headers });
 
     if (!response.ok) {
-      // If the token is expired/invalid, clear it and redirect to login
-      if (response.status === 401) {
-        this.clearToken();
-        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-          window.location.href = '/login?session=expired';
-        }
-        throw new Error('Session expired. Please log in again.');
-      }
+      if (response.status === 401) this.endExpiredSession();
 
       const responseText = await response.text().catch(() => "");
       let message = `API ${response.status}: ${response.statusText}`;
@@ -176,47 +191,72 @@ export class ApiClient {
 
   // Auth
   async register(email: string, password: string, displayName: string) {
-    const data = await this.request<{ userId: string; email: string; displayName: string; token: string }>('/api/v1/auth/register', {
+    const data = await this.request<AuthResult>('/api/v1/auth/register', {
       method: 'POST',
       body: JSON.stringify({ email, password, displayName }),
     });
-    this.setToken(data.token);
+    this.startSession(data);
     return data;
   }
 
   async login(email: string, password: string) {
-    const data = await this.request<{ userId: string; email: string; displayName: string; token: string }>('/api/v1/auth/login', {
+    const data = await this.request<AuthResult>('/api/v1/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
-    this.setToken(data.token);
+    this.startSession(data);
     return data;
   }
 
-  async me() {
-    return this.request<{
-      userId: string;
-      email: string;
-      displayName: string;
-      profileVisibility: string;
-      shareName?: string | null;
-      shareResume?: boolean;
-      role: string;
-      resumeCredits: number;
-      reportsToNextCredit: number;
-    }>('/api/v1/auth/me');
+  async me(): Promise<Profile> {
+    const response = await this.send('/api/v1/auth/me');
+    if (!response.ok) {
+      if (response.status === 401) this.forgetSession();
+      throw new Error('Not signed in');
+    }
+    sessionStorageHints.markSignedIn();
+    return response.json();
+  }
+
+  async requestPasswordReset(email: string) {
+    return this.request<{ emailEnabled: boolean }>('/api/v1/auth/password/forgot', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(token: string, password: string) {
+    await this.request<void>('/api/v1/auth/password/reset', { method: 'POST', body: JSON.stringify({ token, password }) });
+    this.forgetSession();
+  }
+
+  async verifyEmail(token: string, password?: string) {
+    return this.request<void>('/api/v1/auth/email/verify', { method: 'POST', body: JSON.stringify({ token, password }) });
+  }
+
+  async resendVerification() {
+    return this.request<{ emailEnabled: boolean }>('/api/v1/auth/email/resend', { method: 'POST' });
+  }
+
+  async deleteAccount(confirmEmail: string, password?: string) {
+    await this.request<void>('/api/v1/account/delete', {
+      method: 'POST',
+      body: JSON.stringify({ confirmEmail, password }),
+    });
+    this.forgetSession();
   }
 
   // Omitted fields are left unchanged; an empty shareName clears it.
   async updateProfile(patch: { profileVisibility?: string; shareName?: string; shareResume?: boolean }) {
-    return this.request<{ userId: string; email: string; displayName: string; profileVisibility: string; shareName?: string | null; shareResume?: boolean }>('/api/v1/auth/me', {
+    return this.request<Profile>('/api/v1/auth/me', {
       method: 'PATCH',
       body: JSON.stringify(patch),
     });
   }
 
-  logout() {
-    this.clearToken();
+  async logout() {
+    await this.send('/api/v1/auth/logout', { method: 'POST' }).catch(() => null);
+    this.forgetSession();
   }
 
   // Jobs
@@ -246,23 +286,10 @@ export class ApiClient {
     formData.append('file', file);
     if (label) formData.append('label', label);
 
-    const token = this.getToken();
-    const response = await fetch(`${API_BASE}/api/v1/resumes`, {
-      method: 'POST',
-      headers: {
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-      },
-      body: formData,
-    });
+    const response = await this.send('/api/v1/resumes', { method: 'POST', body: formData });
 
     if (!response.ok) {
-      if (response.status === 401) {
-        this.clearToken();
-        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-          window.location.href = '/login?session=expired';
-        }
-        throw new Error('Session expired. Please log in again.');
-      }
+      if (response.status === 401) this.endExpiredSession();
       let msg = `Upload failed (${response.status})`;
       try {
         const body = await response.json();
@@ -381,12 +408,10 @@ export class ApiClient {
 
   // Resume Analysis
   async getResumeAnalysis(resumeId: string) {
-    const response = await fetch(`${API_BASE}/api/v1/resume-analysis/${resumeId}`, {
-      headers: { ...(this.getToken() ? { 'Authorization': `Bearer ${this.getToken()}` } : {}) },
-    });
+    const response = await this.send(`/api/v1/resume-analysis/${resumeId}`);
     if (response.status === 204) return null;
     if (!response.ok) {
-      if (response.status === 401) { this.clearToken(); if (typeof window !== 'undefined') window.location.href = '/login?session=expired'; throw new Error('Session expired.'); }
+      if (response.status === 401) this.endExpiredSession();
       const body = await response.json().catch(() => ({}));
       throw new Error(body?.message || `Error ${response.status}`);
     }

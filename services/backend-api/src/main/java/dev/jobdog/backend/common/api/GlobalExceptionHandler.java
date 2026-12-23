@@ -1,5 +1,6 @@
 package dev.jobdog.backend.common.api;
 
+import dev.jobdog.backend.ratelimit.TooManyRequestsException;
 import dev.jobdog.backend.resume.InsufficientCreditsException;
 import dev.jobdog.backend.resume.ResumeInUseException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,6 +41,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleInsufficientCredits(InsufficientCreditsException exception,
                                                                       HttpServletRequest request) {
         return buildResponse(HttpStatus.PAYMENT_REQUIRED, exception.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiErrorResponse> handleTooManyRequests(TooManyRequestsException exception,
+                                                                  HttpServletRequest request) {
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage(), request.getRequestURI());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

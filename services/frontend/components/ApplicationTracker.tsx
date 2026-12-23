@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { api } from '@/lib/api';
+import { toCsv } from '@/lib/csv';
 
 export interface ApplicationRow {
   applicationId: string;
@@ -245,7 +246,7 @@ export default function ApplicationTracker({ applications: initialApps }: { appl
       a.deadline || '',
       a.notes || '',
     ]);
-    const csv = [headers, ...rows].map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
+    const csv = toCsv([headers, ...rows]);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

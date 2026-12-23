@@ -10,9 +10,9 @@ import { test, expect } from '@playwright/test';
 test.describe('Auth Callback', () => {
   test('renders loading state when no params are present', async ({ page }) => {
     await page.goto('/auth/callback');
-    // Should show error state (no token/userId/email) or processing
+    // Should show error state (no session) or processing
     // Either the error box or the loading text should be visible
-    const hasError = await page.locator('text=Missing authentication data').isVisible().catch(() => false);
+    const hasError = await page.locator('text=OAuth login failed').isVisible().catch(() => false);
     const hasLoading = await page.locator('text=AUTHENTICATING').isVisible().catch(() => false);
     expect(hasError || hasLoading).toBeTruthy();
   });
@@ -33,7 +33,7 @@ test.describe('Auth Guard - Protected Pages', () => {
   test('unauthenticated user visiting /vault sees header before redirect', async ({ page }) => {
     // Clear any stored auth
     await page.goto('/');
-    await page.evaluate(() => localStorage.removeItem('jwt_token'));
+    await page.evaluate(() => localStorage.clear());
 
     await page.goto('/vault');
 
@@ -54,7 +54,7 @@ test.describe('Auth Guard - Protected Pages', () => {
 
   test('unauthenticated user visiting /saved is redirected to /login', async ({ page }) => {
     await page.goto('/');
-    await page.evaluate(() => localStorage.removeItem('jwt_token'));
+    await page.evaluate(() => localStorage.clear());
 
     await page.goto('/saved');
     // Wait for redirect
@@ -66,7 +66,7 @@ test.describe('Auth Guard - Protected Pages', () => {
 
   test('unauthenticated user visiting /applications is redirected to /login', async ({ page }) => {
     await page.goto('/');
-    await page.evaluate(() => localStorage.removeItem('jwt_token'));
+    await page.evaluate(() => localStorage.clear());
 
     await page.goto('/applications');
     await page.waitForURL('**/login', { timeout: 5000 }).catch(() => {});
@@ -100,7 +100,7 @@ test.describe('Job Listing - Apply Flow', () => {
   test('APPLY button only shows for authenticated users', async ({ page }) => {
     // Without auth, APPLY button should not be present
     await page.goto('/');
-    await page.evaluate(() => localStorage.removeItem('jwt_token'));
+    await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.waitForTimeout(1000);
 

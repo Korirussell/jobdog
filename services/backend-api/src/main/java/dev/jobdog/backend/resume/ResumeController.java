@@ -1,6 +1,9 @@
 package dev.jobdog.backend.resume;
 
+import dev.jobdog.backend.auth.AuthenticatedUser;
 import dev.jobdog.backend.auth.CurrentUser;
+import dev.jobdog.backend.ratelimit.RateLimiter;
+import dev.jobdog.backend.ratelimit.RateLimits;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +29,8 @@ public class ResumeController {
 
     private final ResumeService resumeService;
     private final CurrentUser currentUser;
+    private final RateLimiter rateLimiter;
+    private final RateLimits limits;
 
     /**
      * Constructor injection of dependencies (Spring DI pattern).
@@ -33,9 +38,13 @@ public class ResumeController {
      * @param currentUser Thread-scoped authentication context
      */
     public ResumeController(ResumeService resumeService,
-                            CurrentUser currentUser) {
+                            CurrentUser currentUser,
+                            RateLimiter rateLimiter,
+                            RateLimits limits) {
         this.resumeService = resumeService;
         this.currentUser = currentUser;
+        this.rateLimiter = rateLimiter;
+        this.limits = limits;
     }
 
     /**
@@ -50,7 +59,9 @@ public class ResumeController {
     @PostMapping
     public ResponseEntity<ResumeUploadResponse> uploadResume(@RequestParam("file") MultipartFile file,
                                                              @RequestParam(value = "label", required = false) String label) {
-        return ResponseEntity.ok(resumeService.uploadResume(currentUser.require(), file, label));
+        AuthenticatedUser user = currentUser.require();
+        rateLimiter.require(limits.uploads(), user.userId());
+        return ResponseEntity.ok(resumeService.uploadResume(user, file, label));
     }
 
     /**
