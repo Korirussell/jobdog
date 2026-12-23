@@ -1,0 +1,16 @@
+# role: Frontend Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+City College, BS Software Engineering, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Fixed keyboard navigation and color contrast after testing with a screen reader
+
+PROJECTS
+- Rebuilt a student club site in React and TypeScript, now visited by 600 members a month
+
+SKILLS
+Java, Python, TypeScript, PostgreSQL, Git

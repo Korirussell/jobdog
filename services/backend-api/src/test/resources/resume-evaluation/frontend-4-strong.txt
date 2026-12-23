@@ -1,0 +1,18 @@
+# role: Frontend Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+City College, BS Software Engineering, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Reached WCAG AA on every screen and added automated checks so it stays that way
+- Interned on a design system team and shipped 9 components that 5 product teams adopted
+
+PROJECTS
+- Built the ordering screen for a campus food pantry in React and TypeScript, used for 5,400 orders in one year
+- Watched eight volunteers use it, removed two steps, and cut the average order from 4 minutes to 90 seconds
+
+SKILLS
+Java, Python, TypeScript, Go, PostgreSQL, Git, Linux

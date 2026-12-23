@@ -1,0 +1,13 @@
+# role: Security Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+River Valley College, BS Information Systems, Expected May 2027
+
+PROJECTS
+- Completed some beginner security challenges
+- Set up a home network
+
+SKILLS
+Java, Python, HTML, teamwork

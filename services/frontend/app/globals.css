@@ -156,6 +156,12 @@
 /* Primary button retro shadow hover states */
 [data-theme="dark"] .hover\:shadow-none:hover { box-shadow: none !important; }
 
+/* Golden yellow always carries dark brown text, in both themes. */
+.bg-primary:not([class*="bg-primary/"]),
+.bg-primary:not([class*="bg-primary/"]) * {
+  color: #3E2723 !important;
+}
+
 @theme inline {
   /* Colors */
   --color-primary: var(--primary);

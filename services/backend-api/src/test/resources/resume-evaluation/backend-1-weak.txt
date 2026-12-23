@@ -1,0 +1,13 @@
+# role: Backend Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+State University, BS Computer Science, Expected May 2027
+
+PROJECTS
+- Made a website for class
+- Used Java
+
+SKILLS
+Computers, teamwork, Microsoft Word

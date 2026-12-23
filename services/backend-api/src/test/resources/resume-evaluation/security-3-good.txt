@@ -1,0 +1,16 @@
+# role: Security Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+River Valley College, BS Information Systems, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Reported a stored cross-site scripting bug to the university, which fixed it in a week
+
+PROJECTS
+- Ran the campus security club and wrote 12 practice challenges for new members
+
+SKILLS
+Java, Python, TypeScript, PostgreSQL, Git

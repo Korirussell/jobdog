@@ -1,0 +1,18 @@
+# role: Security Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+River Valley College, BS Information Systems, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Interned on a security team, triaged 200 alerts, and wrote the rules that removed 60% of the false ones
+- Led the college team to the national final of a defense competition
+
+PROJECTS
+- Found and responsibly reported 5 confirmed bugs, including one that exposed room assignments for 8,000 students
+- Built a tool in Go that checks dependencies in pull requests, used by 3 open source projects
+
+SKILLS
+Java, Python, TypeScript, Go, PostgreSQL, Git, Linux

@@ -1,0 +1,16 @@
+# role: Data Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Northern Tech, BS Statistics, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Found and removed 8% duplicate rows by comparing trip and vehicle IDs
+
+PROJECTS
+- Built a pipeline in Python and Airflow that loads city bus data every hour
+
+SKILLS
+Java, Python, TypeScript, PostgreSQL, Git

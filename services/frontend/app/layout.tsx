@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     default: "JobDog.dev — Intern & New Grad Jobs",
     template: "%s",
   },
-  description: "Find your next internship or new grad role. Browse 1,800+ opportunities with FAANG-grade resume analysis.",
+  description: "Find your next internship or new grad role. Live internship and new grad software listings, checked every two hours, with a free AI resume review.",
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",

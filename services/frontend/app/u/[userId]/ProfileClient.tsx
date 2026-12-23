@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TopBar from '@/components/TopBar';
 import { sharedResumeUrl, type PublicProfile } from '@/lib/publicProfile';
-import { getTier } from '@/lib/tiers';
+import { getTier, scoreRange } from '@/lib/tiers';
 
 function ScoreRing({ score, size = 96 }: { score: number; size?: number }) {
   const tier = getTier(score);
@@ -38,7 +38,7 @@ function ScoreRing({ score, size = 96 }: { score: number; size?: number }) {
       </svg>
       <div className="absolute text-center">
         <p className={`font-mono text-2xl font-bold leading-none ${tier.color}`}>{display}</p>
-        <p className="font-mono text-[9px] text-text-tertiary">/100</p>
+        <p className="font-mono text-[10px] text-text-tertiary">/100</p>
       </div>
     </div>
   );
@@ -58,8 +58,7 @@ function AtsView({ score }: { score: NonNullable<PublicProfile['topScore']> }) {
   return (
     <div className="space-y-4">
       <div className="border-2 border-black/10 p-5">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-tertiary">What an ATS extracts</p>
-        <p className="mt-1 font-mono text-xs text-text-tertiary">ATS readability: <strong>{score.atsScore}/100</strong></p>
+        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-tertiary">What our AI read from the resume</p>
         <div className="mt-4 space-y-3">
           {sections ? fields.map(({ key, label }) => {
             const val = sections[key];
@@ -81,13 +80,13 @@ function AtsView({ score }: { score: NonNullable<PublicProfile['topScore']> }) {
               </div>
             );
           }) : (
-            <p className="font-mono text-xs text-text-tertiary">No ATS parse is available for this resume.</p>
+            <p className="font-mono text-xs text-text-tertiary">Open the resume above to read it in full.</p>
           )}
         </div>
       </div>
       {score.atsIssues && score.atsIssues.length > 0 && (
         <div className="border border-orange-200 bg-orange-50 p-4">
-          <p className="mb-2 font-mono text-[10px] font-bold uppercase text-orange-700">ATS issues</p>
+          <p className="mb-2 font-mono text-[10px] font-bold uppercase text-orange-700">Text problems</p>
           <ul className="space-y-1.5">
             {score.atsIssues.map((issue, i) => (
               <li key={i} className="flex items-start gap-2 font-mono text-xs text-orange-800">
@@ -156,7 +155,7 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
                   View resume ↗
                 </a>
                 <div className="ml-auto flex border-2 border-black/15">
-                  {([['score', 'Score'], ['ats', 'ATS view']] as const).map(([id, label]) => (
+                  {([['score', 'Score'], ['ats', 'Resume text']] as const).map(([id, label]) => (
                     <button
                       key={id}
                       onClick={() => setTab(id)}
@@ -192,6 +191,9 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
                               <span className="capitalize">{profile.topScore.userLevel.toLowerCase()}</span>
                             )}
                           </p>
+                          <p className="mt-1 text-xs text-text-secondary">
+                            Around {scoreRange(profile.topScore.overallScore).low} to {scoreRange(profile.topScore.overallScore).high}. This is an AI opinion, not a prediction of interviews.
+                          </p>
                           <p className="mt-2 font-mono text-xs text-text-secondary italic">
                             &ldquo;{profile.topScore.summaryVerdict}&rdquo;
                           </p>
@@ -209,7 +211,7 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
                       {Object.entries(profile.topScore.sectionScores).map(([section, score]) => (
                         <div key={section}>
                           <div className="mb-1 flex items-center justify-between">
-                            <span className="font-mono text-xs font-bold capitalize text-text-secondary">{section}</span>
+                            <span className="font-mono text-xs font-bold capitalize text-text-secondary">{section.replace(/_/g, ' ')}</span>
                             <span className="font-mono text-xs font-bold text-text-primary">{score}/100</span>
                           </div>
                           <div className="h-2 overflow-hidden rounded-full bg-black/8">
@@ -223,25 +225,6 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
                     </div>
                   </div>
                 )}
-
-                {/* ATS score */}
-                <div className="border-2 border-black/10 p-5">
-                  <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-wider text-text-tertiary">ATS Readability</p>
-                  <div className="flex items-center gap-4">
-                    <span className={`font-mono text-3xl font-bold ${profile.topScore.atsScore >= 70 ? 'text-emerald-600' : profile.topScore.atsScore >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
-                      {profile.topScore.atsScore}
-                    </span>
-                    <div className="flex-1">
-                      <div className="h-2 overflow-hidden rounded-full bg-black/8">
-                        <div
-                          className={`h-full rounded-full ${profile.topScore.atsScore >= 70 ? 'bg-emerald-500' : profile.topScore.atsScore >= 50 ? 'bg-yellow-500' : 'bg-red-400'}`}
-                          style={{ width: `${profile.topScore.atsScore}%` }}
-                        />
-                      </div>
-                      <p className="mt-1 font-mono text-[10px] text-text-tertiary">ATS compatibility score</p>
-                    </div>
-                  </div>
-                </div>
 
                 {/* Strengths */}
                 {profile.topScore.strengths.length > 0 && (
@@ -261,7 +244,7 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
                 {/* CTA */}
                 <div className="border-2 border-primary bg-primary/10 p-5 text-center">
                   <p className="font-mono text-sm font-bold text-text-primary">Want your own JobDog score?</p>
-                  <p className="mt-1 font-mono text-xs text-text-secondary">Upload your resume and get FAANG-grade analysis in seconds.</p>
+                  <p className="mt-1 font-mono text-xs text-text-secondary">Upload your resume and see what to change first.</p>
                   <Link
                     href="/vault"
                     className="mt-4 inline-block border-2 border-black bg-primary px-6 py-2 font-mono text-xs font-bold text-text-primary shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition-all hover:shadow-none hover:translate-x-[3px] hover:translate-y-[3px]"
