@@ -7,4 +7,6 @@ public interface StorageService {
     byte[] getObject(String key);
 
     void deleteObject(String key);
+
+    void deleteAllWithPrefix(String prefix);
 }

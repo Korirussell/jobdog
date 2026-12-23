@@ -1,6 +1,8 @@
 package dev.jobdog.backend.resume;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import dev.jobdog.backend.resume.privacy.ResumeRedactor;
+import dev.jobdog.backend.resume.privacy.UntrustedResume;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.theokanning.openai.completion.chat.ChatCompletionRequest;
 import com.theokanning.openai.completion.chat.ChatMessage;
@@ -24,6 +26,7 @@ public class ResumeParsingService {
     private final PdfTextExtractor pdfTextExtractor;
     private final OpenAiService openAiService;
     private final ObjectMapper objectMapper;
+    private final ResumeRedactor redactor;
     private final ResumeParsingTransactionHelper transactionHelper;
 
     public ResumeParsingService(ResumeRepository resumeRepository,
@@ -31,12 +34,14 @@ public class ResumeParsingService {
                                 PdfTextExtractor pdfTextExtractor,
                                 OpenAiService openAiService,
                                 ObjectMapper objectMapper,
+                                ResumeRedactor redactor,
                                 ResumeParsingTransactionHelper transactionHelper) {
         this.resumeRepository = resumeRepository;
         this.resumeProfileRepository = resumeProfileRepository;
         this.pdfTextExtractor = pdfTextExtractor;
         this.openAiService = openAiService;
         this.objectMapper = objectMapper;
+        this.redactor = redactor;
         this.transactionHelper = transactionHelper;
     }
 
@@ -84,13 +89,15 @@ public class ResumeParsingService {
             text = "[No text could be extracted from this PDF. It may be image-based or encrypted.]";
         }
 
-        String prompt = buildParsingPrompt(text);
+        String redacted = redactor.redact(text).text();
+        String truncated = redacted.substring(0, Math.min(redacted.length(), 6000));
 
         ChatCompletionRequest request = ChatCompletionRequest.builder()
                 .model("gpt-4o-mini")
                 .messages(List.of(
-                        new ChatMessage("system", "You are a resume parsing assistant. Extract structured data from resumes and return valid JSON only. If the resume text is unreadable, return empty arrays and null values."),
-                        new ChatMessage("user", prompt)
+                        new ChatMessage("system", "You are a resume parsing assistant. Extract structured data from resumes and return valid JSON only. If the resume text is unreadable, return empty arrays and null values.\n\n" + UntrustedResume.RULE),
+                        new ChatMessage("user", PARSING_PROMPT),
+                        UntrustedResume.message(truncated)
                 ))
                 .temperature(0.1)
                 .maxTokens(1000)
@@ -102,14 +109,12 @@ public class ResumeParsingService {
                 .getMessage()
                 .getContent();
 
-        log.debug("OpenAI raw parsing response: {}", response);
-
         String cleaned = stripMarkdown(response);
         JsonNode jsonResponse;
         try {
             jsonResponse = objectMapper.readTree(cleaned);
         } catch (Exception parseEx) {
-            log.error("Failed to parse OpenAI JSON response: {} | raw='{}'", parseEx.getMessage(), cleaned);
+            log.error("Resume parsing returned invalid JSON ({})", parseEx.getClass().getSimpleName());
             return new ExtractedProfile(new ArrayList<>(), null, null);
         }
 
@@ -138,20 +143,15 @@ public class ResumeParsingService {
         return stripped;
     }
 
-    private String buildParsingPrompt(String resumeText) {
-        return String.format("""
-                Extract the following information from this resume and return ONLY valid JSON with no additional text:
-                
-                {
-                  "skills": ["skill1", "skill2", ...],
-                  "yearsExperience": <integer or null>,
-                  "educationLevel": "BACHELORS" | "MASTERS" | "PHD" | "ASSOCIATES" | "HIGH_SCHOOL" | null
-                }
-                
-                Resume text:
-                %s
-                
-                Return only the JSON object, no markdown, no explanation.
-                """, resumeText.substring(0, Math.min(resumeText.length(), 6000)));
-    }
+    private static final String PARSING_PROMPT = """
+            Extract the following information from the resume in the next message and return ONLY valid JSON with no additional text:
+
+            {
+              "skills": ["skill1", "skill2", ...],
+              "yearsExperience": <integer or null>,
+              "educationLevel": "BACHELORS" | "MASTERS" | "PHD" | "ASSOCIATES" | "HIGH_SCHOOL" | null
+            }
+
+            Return only the JSON object, no markdown, no explanation.
+            """;
 }

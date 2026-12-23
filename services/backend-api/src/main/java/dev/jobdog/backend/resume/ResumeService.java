@@ -97,7 +97,7 @@ public class ResumeService {
                     .error("R2 upload failed for user {} — continuing without remote storage: {}",
                             user.getId(), storageEx.getMessage(), storageEx);
             // Mark the key with a prefix so we know it was never persisted to R2
-            storageKey = "local-fallback/" + storageKey;
+            storageKey = ResumeStorageKeys.NOT_STORED_PREFIX + storageKey;
         }
 
         ResumeEntity resume = new ResumeEntity();
@@ -135,7 +135,7 @@ public class ResumeService {
     private String buildStorageKey(UUID userId, String originalFilename) {
         String safeName = (originalFilename == null || originalFilename.isBlank() ? "resume.pdf" : originalFilename)
                 .replaceAll("[^a-zA-Z0-9._-]", "-");
-        return "resumes/" + userId + "/" + UUID.randomUUID() + "-" + safeName;
+        return ResumeStorageKeys.folderOf(userId) + UUID.randomUUID() + "-" + safeName;
     }
 
     public List<ResumeEntity> listResumes(UUID userId) {
@@ -158,7 +158,7 @@ public class ResumeService {
         resumeProfileRepository.deleteByResume_Id(resumeId);
 
         // Best-effort R2 deletion — don't fail the whole operation if storage delete fails
-        if (resume.getStorageKey() != null && !resume.getStorageKey().startsWith("local-fallback/")) {
+        if (ResumeStorageKeys.isStored(resume.getStorageKey())) {
             try {
                 storageService.deleteObject(resume.getStorageKey());
             } catch (Exception e) {

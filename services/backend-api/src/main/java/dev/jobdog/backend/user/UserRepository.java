@@ -13,9 +13,7 @@ import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
-    Optional<UserEntity> findByEmail(String email);
-
-    boolean existsByEmail(String email);
+    Optional<UserEntity> findFirstByEmailIgnoreCaseOrderByEmailVerifiedAtAscCreatedAtAsc(String email);
 
     /**
      * Spends one resume upload. Atomic and conditional on a credit being left, so two

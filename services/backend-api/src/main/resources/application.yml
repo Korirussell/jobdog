@@ -65,6 +65,16 @@ app:
   jwt:
     secret: ${APP_JWT_SECRET:change-me-in-env-change-me-in-env}
     expiration: ${APP_JWT_EXPIRATION:PT12H}
+  session:
+    duration: ${APP_SESSION_DURATION:P7D}
+    cookie-secure: ${APP_SESSION_COOKIE_SECURE:true}
+    legacy-tokens: ${APP_SESSION_LEGACY_TOKENS:true}
+  mail:
+    mode: ${APP_MAIL_MODE:OFF}
+    api-key: ${APP_MAIL_API_KEY:}
+    from: ${APP_MAIL_FROM:JobDog <no-reply@jobdog.dev>}
+  limits:
+    analyses-per-day: ${APP_LIMIT_ANALYSES_PER_DAY:10}
   oauth:
     frontend-base-url: ${APP_FRONTEND_BASE_URL}
   cors:

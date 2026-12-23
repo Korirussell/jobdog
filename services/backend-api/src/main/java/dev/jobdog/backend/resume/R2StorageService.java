@@ -9,6 +9,7 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 @Service
 public class R2StorageService implements StorageService {
@@ -48,5 +49,15 @@ public class R2StorageService implements StorageService {
                 .key(key)
                 .build();
         s3Client.deleteObject(request);
+    }
+
+    @Override
+    public void deleteAllWithPrefix(String prefix) {
+        s3Client.listObjectsV2Paginator(request -> request.bucket(r2Properties.bucket()).prefix(prefix))
+                .contents()
+                .stream()
+                .map(S3Object::key)
+                .toList()
+                .forEach(this::deleteObject);
     }
 }

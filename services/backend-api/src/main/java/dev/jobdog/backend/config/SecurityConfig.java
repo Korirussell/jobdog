@@ -1,8 +1,10 @@
 package dev.jobdog.backend.config;
 
-import dev.jobdog.backend.auth.JwtAuthenticationFilter;
-import dev.jobdog.backend.auth.OAuth2FailureHandler;
-import dev.jobdog.backend.auth.OAuth2SuccessHandler;
+import dev.jobdog.backend.auth.session.CrossSiteRequestFilter;
+import dev.jobdog.backend.auth.session.SessionAuthenticationFilter;
+import dev.jobdog.backend.auth.social.SocialLoginFailureHandler;
+import dev.jobdog.backend.auth.social.SocialLoginSuccessHandler;
+import dev.jobdog.backend.auth.social.SocialUserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -19,12 +21,13 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   JwtAuthenticationFilter jwtAuthenticationFilter,
-                                                   RateLimitFilter rateLimitFilter,
+                                                   SessionAuthenticationFilter sessionAuthenticationFilter,
+                                                   CrossSiteRequestFilter crossSiteRequestFilter,
+                                                   SocialUserService socialUserService,
                                                    JsonAuthenticationEntryPoint authenticationEntryPoint,
                                                    JsonAccessDeniedHandler accessDeniedHandler,
-                                                   OAuth2SuccessHandler oAuth2SuccessHandler,
-                                                   OAuth2FailureHandler oAuth2FailureHandler) throws Exception {
+                                                   SocialLoginSuccessHandler socialLoginSuccessHandler,
+                                                   SocialLoginFailureHandler socialLoginFailureHandler) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
@@ -41,10 +44,10 @@ public class SecurityConfig {
                         // Spring Security listens on this URI for the provider callback
                         .redirectionEndpoint(redirection ->
                                 redirection.baseUri("/api/v1/auth/oauth2/callback/*"))
-                        // Our handler runs in the same request — no second hop needed
-                        .successHandler(oAuth2SuccessHandler)
+                        .userInfoEndpoint(userInfo -> userInfo.userService(socialUserService))
+                        .successHandler(socialLoginSuccessHandler)
                         // On failure, send the browser to the frontend login page
-                        .failureHandler(oAuth2FailureHandler)
+                        .failureHandler(socialLoginFailureHandler)
                 )
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
@@ -52,7 +55,10 @@ public class SecurityConfig {
                                 "/api/v1/system/health",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/logout",
                                 "/api/v1/auth/me",
+                                "/api/v1/auth/email/verify",
+                                "/api/v1/auth/password/**",
                                 "/api/v1/auth/oauth2/**",
                                 "/api/v1/jobs",
                                 "/api/v1/jobs/**",
@@ -63,8 +69,8 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(crossSiteRequestFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(sessionAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .headers(headers -> headers.frameOptions(Customizer.withDefaults()));
 
         return http.build();

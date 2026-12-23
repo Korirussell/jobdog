@@ -6,12 +6,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class UserEntity extends BaseEntity {
+
+    public static final String SOCIAL_LOGIN_ONLY = "OAUTH2_LOGIN";
 
     @Column(nullable = false, unique = true, length = 320)
     private String email;
@@ -47,6 +51,12 @@ public class UserEntity extends BaseEntity {
 
     @Column
     private Instant lastSeenAt;
+
+    @Column
+    private Instant emailVerifiedAt;
+
+    @Column
+    private Instant sessionsValidFrom;
 
     public String getEmail() {
         return email;
@@ -104,12 +114,36 @@ public class UserEntity extends BaseEntity {
         this.profileVisibility = profileVisibility;
     }
 
+    public boolean isScoreShared() {
+        return "PUBLIC".equals(profileVisibility);
+    }
+
     public int getResumeCredits() {
         return resumeCredits;
     }
 
     public int getReportCreditProgress() {
         return reportCreditProgress;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    public void setEmailVerifiedAt(Instant emailVerifiedAt) {
+        this.emailVerifiedAt = emailVerifiedAt;
+    }
+
+    public Instant getSessionsValidFrom() {
+        return sessionsValidFrom;
+    }
+
+    public void setSessionsValidFrom(Instant sessionsValidFrom) {
+        this.sessionsValidFrom = sessionsValidFrom;
+    }
+
+    public boolean hasPassword() {
+        return !SOCIAL_LOGIN_ONLY.equals(passwordHash);
     }
 
     public Instant getLastSeenAt() {

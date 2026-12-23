@@ -1,6 +1,10 @@
 package dev.jobdog.backend.resume;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import dev.jobdog.backend.resume.privacy.RedactedResume;
+import dev.jobdog.backend.resume.privacy.ResumeRedactor;
+import dev.jobdog.backend.resume.privacy.UntrustedResume;
+import dev.jobdog.backend.user.UserEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.theokanning.openai.completion.chat.ChatCompletionRequest;
 import com.theokanning.openai.completion.chat.ChatMessage;
@@ -29,20 +33,20 @@ public class ResumeAnalysisService {
     private final OpenAiService openAiService;
     private final StorageService storageService;
     private final PdfTextExtractor pdfTextExtractor;
-    private final ObjectMapper objectMapper;
+    private final ResumeRedactor redactor;
 
     public ResumeAnalysisService(ResumeRepository resumeRepository,
                                  ResumeAnalysisRepository analysisRepository,
                                  OpenAiService openAiService,
                                  StorageService storageService,
                                  PdfTextExtractor pdfTextExtractor,
-                                 ObjectMapper objectMapper) {
+                                 ResumeRedactor redactor) {
         this.resumeRepository = resumeRepository;
         this.analysisRepository = analysisRepository;
         this.openAiService = openAiService;
         this.storageService = storageService;
         this.pdfTextExtractor = pdfTextExtractor;
-        this.objectMapper = objectMapper;
+        this.redactor = redactor;
     }
 
     /**
@@ -78,34 +82,38 @@ public class ResumeAnalysisService {
 
         byte[] pdfBytes = fetchResumeBytes(resume);
         String resumeText = pdfTextExtractor.extractText(pdfBytes);
-        String truncated = resumeText.substring(0, Math.min(resumeText.length(), 5000));
+        UserEntity owner = resume.getUser();
+        RedactedResume redacted = redactor.redact(resumeText, owner.getDisplayName(), owner.getShareName());
+        String truncated = redacted.text().substring(0, Math.min(redacted.text().length(), 5000));
 
-        String prompt = buildAnalysisPrompt(truncated, resolvedLevel, resolvedRole);
+        List<ChatMessage> messages = List.of(
+                new ChatMessage("system", ANALYSIS_SYSTEM_PROMPT + "\n\n" + UntrustedResume.RULE),
+                new ChatMessage("user", buildAnalysisPrompt(resolvedLevel, resolvedRole)),
+                UntrustedResume.message(truncated));
         try {
-            return parseAndSaveAnalysis(resume, resolvedLevel, resolvedRole, callOpenAi(prompt, 5000));
+            return parseAndSaveAnalysis(resume, resolvedLevel, resolvedRole,
+                    redacted.restoreIntoJson(callOpenAi(messages, 5000)));
         } catch (MalformedAnalysisException first) {
             // The model occasionally emits broken JSON (trailing commas, a cut-off tail). One retry
             // almost always comes back clean, and it is cheaper than making the user click again.
             log.warn("Analysis JSON was malformed, retrying once");
-            return parseAndSaveAnalysis(resume, resolvedLevel, resolvedRole, callOpenAi(prompt, 5000));
+            return parseAndSaveAnalysis(resume, resolvedLevel, resolvedRole,
+                    redacted.restoreIntoJson(callOpenAi(messages, 5000)));
         }
     }
 
     private byte[] fetchResumeBytes(ResumeEntity resume) {
         String key = resume.getStorageKey();
-        if (key.startsWith("local-fallback/")) {
+        if (!ResumeStorageKeys.isStored(key)) {
             throw new IllegalStateException("Resume was not uploaded to storage — please re-upload your resume to enable analysis.");
         }
         return storageService.getObject(key);
     }
 
-    private String callOpenAi(String prompt, int maxTokens) {
+    private String callOpenAi(List<ChatMessage> messages, int maxTokens) {
         ChatCompletionRequest request = ChatCompletionRequest.builder()
                 .model("gpt-4o-mini")
-                .messages(List.of(
-                        new ChatMessage("system", ANALYSIS_SYSTEM_PROMPT),
-                        new ChatMessage("user", prompt)
-                ))
+                .messages(messages)
                 .temperature(0.3)
                 .maxTokens(maxTokens)
                 .build();
@@ -195,7 +203,7 @@ public class ResumeAnalysisService {
 
             return analysisRepository.save(entity);
         } catch (Exception e) {
-            log.error("Failed to parse analysis response: {}", aiResponse, e);
+            log.error("Failed to parse analysis response for resume {} ({})", resume.getId(), e.getClass().getSimpleName());
             throw new MalformedAnalysisException(e);
         }
     }
@@ -276,14 +284,13 @@ public class ResumeAnalysisService {
 
     // ── Prompts ──────────────────────────────────────────────────────────────
 
-    private static String buildAnalysisPrompt(String resumeText, String userLevel, String targetRole) {
+    private static String buildAnalysisPrompt(String userLevel, String targetRole) {
         String levelLabel = "INTERN".equals(userLevel) ? "internship" : "new grad / entry-level full-time";
         return String.format("""
                 CANDIDATE LEVEL: %s (%s)
                 TARGET ROLE: %s
                 
-                RESUME TEXT:
-                %s
+                The resume is in the next message.
                 
                 You are a senior technical recruiter at a FAANG company reviewing this resume for a %s %s role.
                 Provide a deep, honest analysis. Do NOT pad with generic advice or keyword stuffing warnings unless they are genuinely present.
@@ -356,7 +363,7 @@ public class ResumeAnalysisService {
                   text, skills lists padded with things never used in a project or job, and multi-page length for new grads.
                 - impact_language scores bullets for action verb, specific scope, and a metric or concrete outcome.
                 - Improvements must be concrete edits to this resume's own content, never generic resume advice.
-                """, userLevel, levelLabel, targetRole, resumeText, levelLabel, targetRole);
+                """, userLevel, levelLabel, targetRole, levelLabel, targetRole);
     }
 
     private static final String ANALYSIS_SYSTEM_PROMPT = """
