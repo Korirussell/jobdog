@@ -1,0 +1,18 @@
+# role: Data Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Northern Tech, BS Statistics, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Showed the transit office which 12 stops cause most delays, and they retimed 3 routes
+- Interned on an analytics team and replaced a 6 hour report with a 9 minute one
+
+PROJECTS
+- Built an hourly bus delay pipeline in Python, Airflow and PostgreSQL that has loaded 40 million rows with 99.6% on-time runs
+- Wrote data tests that caught a silent schema change two hours after it happened
+
+SKILLS
+Java, Python, TypeScript, Go, PostgreSQL, Git, Linux

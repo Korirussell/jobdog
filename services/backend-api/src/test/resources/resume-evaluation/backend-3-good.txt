@@ -1,0 +1,17 @@
+# role: Backend Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+State University, BS Computer Science, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Added indexes that cut the slowest search from 900 ms to 120 ms
+- Interned on a payments team and fixed 14 production bugs
+
+PROJECTS
+- Built a room booking API in Java and PostgreSQL that the campus library uses
+
+SKILLS
+Java, Python, TypeScript, PostgreSQL, Git

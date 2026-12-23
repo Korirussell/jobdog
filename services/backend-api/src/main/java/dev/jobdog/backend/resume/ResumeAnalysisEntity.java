@@ -76,6 +76,19 @@ public class ResumeAnalysisEntity extends BaseEntity {
     private List<Map<String, Object>> recruiterTake;
 
     @Column(nullable = false)
+    private Integer rubricVersion;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    private List<Map<String, Object>> topEdits;
+
+    @Column
+    private Integer charactersRead;
+
+    @Column
+    private Integer charactersTotal;
+
+    @Column(nullable = false)
     private Instant analyzedAt;
 
     public ResumeEntity getResume() { return resume; }
@@ -104,6 +117,14 @@ public class ResumeAnalysisEntity extends BaseEntity {
     public void setAtsParsedSections(Map<String, Object> atsParsedSections) { this.atsParsedSections = atsParsedSections; }
     public List<Map<String, Object>> getRecruiterTake() { return recruiterTake; }
     public void setRecruiterTake(List<Map<String, Object>> recruiterTake) { this.recruiterTake = recruiterTake; }
+    public Integer getRubricVersion() { return rubricVersion; }
+    public void setRubricVersion(Integer rubricVersion) { this.rubricVersion = rubricVersion; }
+    public List<Map<String, Object>> getTopEdits() { return topEdits; }
+    public void setTopEdits(List<Map<String, Object>> topEdits) { this.topEdits = topEdits; }
+    public Integer getCharactersRead() { return charactersRead; }
+    public void setCharactersRead(Integer charactersRead) { this.charactersRead = charactersRead; }
+    public Integer getCharactersTotal() { return charactersTotal; }
+    public void setCharactersTotal(Integer charactersTotal) { this.charactersTotal = charactersTotal; }
     public Instant getAnalyzedAt() { return analyzedAt; }
     public void setAnalyzedAt(Instant analyzedAt) { this.analyzedAt = analyzedAt; }
 }

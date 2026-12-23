@@ -1,0 +1,13 @@
+# role: Machine Learning Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Lakeside University, BS Computer Science, Expected May 2027
+
+PROJECTS
+- Interested in AI
+- Took an online course
+
+SKILLS
+Computers, teamwork, Microsoft Word

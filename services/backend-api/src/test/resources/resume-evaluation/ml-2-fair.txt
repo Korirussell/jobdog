@@ -1,0 +1,13 @@
+# role: Machine Learning Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Lakeside University, BS Computer Science, Expected May 2027
+
+PROJECTS
+- Trained a model on MNIST by following a tutorial
+- Used scikit-learn in a class project
+
+SKILLS
+Java, Python, HTML, teamwork

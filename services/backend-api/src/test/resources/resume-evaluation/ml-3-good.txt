@@ -1,0 +1,16 @@
+# role: Machine Learning Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Lakeside University, BS Computer Science, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Compared it with a simple color rule to check that the model was worth using
+
+PROJECTS
+- Trained a leaf disease classifier in PyTorch on 9,000 photos and measured it on farms it had never seen
+
+SKILLS
+Java, Python, TypeScript, PostgreSQL, Git

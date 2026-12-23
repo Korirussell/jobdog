@@ -3,6 +3,7 @@ package dev.jobdog.backend.resume;
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.jobdog.backend.resume.privacy.ResumeRedactor;
 import dev.jobdog.backend.resume.privacy.UntrustedResume;
+import dev.jobdog.backend.resume.review.ResumeReviewer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.theokanning.openai.completion.chat.ChatCompletionRequest;
 import com.theokanning.openai.completion.chat.ChatMessage;
@@ -59,6 +60,11 @@ public class ResumeParsingService {
             String extractedText = pdfTextExtractor.extractText(pdfBytes);
             log.info("Extracted {} chars from resume {}", extractedText.length(), resumeId);
 
+            if (!PdfTextExtractor.isReadable(extractedText)) {
+                transactionHelper.markFailed(resumeId, FailureReason.NO_TEXT);
+                return;
+            }
+
             ExtractedProfile extracted = extractProfile(extractedText);
             transactionHelper.saveParsedProfile(resumeId, extracted.skills(), extracted.yearsExperience(), extracted.educationLevel());
             log.info("Resume {} parsed successfully — {} skills, education={}",
@@ -67,7 +73,7 @@ public class ResumeParsingService {
         } catch (Exception e) {
             log.error("Resume parsing failed for resumeId={}: {} ({})", resumeId, e.getMessage(), e.getClass().getSimpleName(), e);
             try {
-                transactionHelper.markFailed(resumeId);
+                transactionHelper.markFailed(resumeId, FailureReason.INTERRUPTED);
             } catch (Exception markEx) {
                 log.error("Failed to mark resume {} as FAILED: {}", resumeId, markEx.getMessage(), markEx);
             }
@@ -82,15 +88,8 @@ public class ResumeParsingService {
      * {@link #parseResumeAsync} is this plus the persistence side effects.
      */
     public ExtractedProfile extractProfile(String resumeText) {
-        String text = resumeText;
-        // If we got no text at all, still try to parse with a note to the AI
-        if (text.isBlank()) {
-            log.warn("Resume text was empty — attempting parse with empty content");
-            text = "[No text could be extracted from this PDF. It may be image-based or encrypted.]";
-        }
-
-        String redacted = redactor.redact(text).text();
-        String truncated = redacted.substring(0, Math.min(redacted.length(), 6000));
+        String redacted = redactor.redact(resumeText).text();
+        String truncated = redacted.substring(0, Math.min(redacted.length(), ResumeReviewer.MAX_CHARACTERS));
 
         ChatCompletionRequest request = ChatCompletionRequest.builder()
                 .model("gpt-4o-mini")

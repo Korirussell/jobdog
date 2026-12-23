@@ -1,0 +1,18 @@
+# role: Machine Learning Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Lakeside University, BS Computer Science, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Published the labeled dataset, which two other groups have used
+- Research assistant for a year: rebuilt a lab's training code so any result can be repeated from one command
+
+PROJECTS
+- Trained a leaf disease classifier in PyTorch, raised recall on unseen farms from 71% to 88%, and reported where it still fails
+- Ran it on a phone in 60 ms by distilling the model, after farmers said they had no signal in the field
+
+SKILLS
+Java, Python, TypeScript, Go, PostgreSQL, Git, Linux

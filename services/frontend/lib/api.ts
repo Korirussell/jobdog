@@ -47,6 +47,44 @@ export interface ResumeAnalysis {
   atsParsedSections?: AtsParsedSections;
   recruiterTake?: RecruiterTakeItem[];
   analyzedAt: string;
+  currentRubric?: boolean;
+  scoreLow?: number;
+  scoreHigh?: number;
+  scoreParts?: ScorePart[];
+  topEdits?: Array<{ edit: string; reason: string }>;
+  charactersRead?: number | null;
+  charactersTotal?: number | null;
+}
+
+export interface ScorePart {
+  key: string;
+  label: string;
+  score: number | null;
+  sharePercent: number;
+}
+
+export interface Resume {
+  resumeId: string;
+  label: string;
+  originalFilename: string;
+  status: string;
+  uploadedAt: string;
+  failureMessage?: string | null;
+}
+
+export interface PreviousReview {
+  resumeName: string;
+  analyzedAt: string;
+  userLevel: string;
+  targetRole: string;
+  overallScore: number;
+  sectionScores: Record<string, number>;
+}
+
+export interface ExtractedText {
+  text: string;
+  characters: number;
+  checks: Array<{ label: string; passed: boolean; advice: string }>;
 }
 
 export type ReportVerdict = 'WORKS' | 'DEAD';
@@ -298,19 +336,20 @@ export class ApiClient {
       throw new Error(msg);
     }
 
-    return response.json();
+    return response.json() as Promise<{ resumeId: string }>;
   }
 
   async getResumes() {
-    return this.request<{
-      items: Array<{
-        resumeId: string;
-        label: string;
-        originalFilename: string;
-        status: string;
-        uploadedAt: string;
-      }>;
-    }>('/api/v1/resumes');
+    return this.request<{ items: Resume[] }>('/api/v1/resumes');
+  }
+
+  async getResumeText(resumeId: string) {
+    return this.request<ExtractedText>(`/api/v1/resumes/${resumeId}/text`);
+  }
+
+  async getPreviousReview(resumeId: string): Promise<PreviousReview | null> {
+    const response = await this.send(`/api/v1/resume-analysis/${resumeId}/previous`);
+    return response.status === 200 ? response.json() : null;
   }
 
   async deleteResume(resumeId: string) {

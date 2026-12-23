@@ -1,0 +1,13 @@
+# role: Frontend Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+City College, BS Software Engineering, Expected May 2027
+
+PROJECTS
+- Did a to-do list app
+- Know HTML
+
+SKILLS
+Computers, teamwork, Microsoft Word

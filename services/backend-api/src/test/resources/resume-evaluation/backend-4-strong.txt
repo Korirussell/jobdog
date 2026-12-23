@@ -1,0 +1,18 @@
+# role: Backend Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+State University, BS Computer Science, Expected May 2027
+
+EXPERIENCE
+June 2026 to August 2026
+- Interned on a payments team, moved a nightly batch job to a queue, and cut settlement delay from 24 hours to 10 minutes
+- Wrote the rollback plan the team used when the first release failed
+
+PROJECTS
+- Designed a room booking service in Java and PostgreSQL used by 2,100 students, and ran it for three semesters
+- Found a race condition that double-booked rooms, reproduced it with a load test, and fixed it with a unique constraint
+
+SKILLS
+Java, Python, TypeScript, Go, PostgreSQL, Git, Linux

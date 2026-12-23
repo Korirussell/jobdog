@@ -1,7 +1,7 @@
 {
   "name": "JobDog.dev — Intern & New Grad Jobs",
   "short_name": "JobDog",
-  "description": "Find your next internship or new grad role. FAANG-grade resume analysis included.",
+  "description": "Find your next internship or new grad role. Includes an AI resume review.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F4F0EB",

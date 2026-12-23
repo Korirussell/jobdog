@@ -1,0 +1,13 @@
+# role: Data Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Northern Tech, BS Statistics, Expected May 2027
+
+PROJECTS
+- Looked at data in Excel
+- Hard worker
+
+SKILLS
+Computers, teamwork, Microsoft Word

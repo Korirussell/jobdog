@@ -1,0 +1,13 @@
+# role: Frontend Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+City College, BS Software Engineering, Expected May 2027
+
+PROJECTS
+- Created a React to-do app from a tutorial and changed the colors
+- Made pages for a student club website
+
+SKILLS
+Java, Python, HTML, teamwork

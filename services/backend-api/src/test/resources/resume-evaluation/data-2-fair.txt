@@ -1,0 +1,13 @@
+# role: Data Engineer
+{{name}}
+{{email}} | 205-555-0142
+
+EDUCATION
+Northern Tech, BS Statistics, Expected May 2027
+
+PROJECTS
+- Used pandas to analyze a class dataset
+- Made charts for a report
+
+SKILLS
+Java, Python, HTML, teamwork
