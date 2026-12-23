@@ -24,12 +24,6 @@ on:
       - "services/scraper-worker/**"
   workflow_dispatch: {}
 
-# Two deploys must never run at once: they would fight over the same
-# `docker compose up` on a box that has no memory to spare.
-concurrency:
-  group: production-deploy
-  cancel-in-progress: false
-
 jobs:
   test-backend-api:
     runs-on: ubuntu-latest
@@ -43,9 +37,6 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U jobdog" --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports: ["6379:6379"]
     env:
       TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/jobdog_test
     steps:
@@ -115,6 +106,11 @@ jobs:
     needs: [test-backend-api, test-scraper-worker]
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    # Two deploys must never run at once: they would fight over the same
+    # `docker compose up` on a box that has no memory to spare.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     env:
       EC2_HOST: ${{ secrets.EC2_HOST }}
       EC2_USER: ${{ secrets.EC2_USER }}
@@ -146,7 +142,7 @@ jobs:
           git pull --ff-only origin master
           echo "now: $(git rev-parse --short HEAD)"
           rm -f /tmp/deploy.exit
-          nohup sh -c 'docker compose up -d --build > /tmp/deploy.log 2>&1; echo $? > /tmp/deploy.exit' < /dev/null > /dev/null 2>&1 &
+          nohup sh -c 'docker compose up -d --build --remove-orphans > /tmp/deploy.log 2>&1; echo $? > /tmp/deploy.exit' < /dev/null > /dev/null 2>&1 &
           REMOTE
 
       - name: Wait for the build to finish

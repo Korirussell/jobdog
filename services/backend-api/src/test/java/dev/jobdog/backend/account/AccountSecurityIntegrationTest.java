@@ -1,6 +1,5 @@
 package dev.jobdog.backend.account;
 
-import com.theokanning.openai.service.OpenAiService;
 import dev.jobdog.backend.auth.session.SessionCookie;
 import dev.jobdog.backend.auth.social.SocialLoginSuccessHandler;
 import dev.jobdog.backend.mail.Mailer;
@@ -53,7 +52,6 @@ class AccountSecurityIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private SocialLoginSuccessHandler socialLogin;
     @MockBean private StorageService storage;
-    @MockBean private OpenAiService openAi;
     @MockBean private Mailer mailer;
 
     @Test

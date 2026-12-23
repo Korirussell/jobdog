@@ -1,6 +1,5 @@
 package dev.jobdog.backend.alert;
 
-import com.theokanning.openai.service.OpenAiService;
 import dev.jobdog.backend.mail.MailMessage;
 import dev.jobdog.backend.mail.Mailer;
 import dev.jobdog.backend.resume.StorageService;
@@ -48,7 +47,6 @@ class AlertIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private DigestSchedule schedule;
     @MockBean private StorageService storage;
-    @MockBean private OpenAiService openAi;
     @MockBean private Mailer mailer;
 
     private Account account;

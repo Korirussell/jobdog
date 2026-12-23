@@ -1,6 +1,5 @@
 package dev.jobdog.backend.resume.review;
 
-import com.theokanning.openai.completion.chat.ChatMessage;
 import dev.jobdog.backend.resume.privacy.ResumeRedactor;
 import dev.jobdog.backend.resume.review.ResumeReviewer.Review;
 import dev.jobdog.backend.resume.review.ResumeReviewer.ReviewUnavailableException;
@@ -37,7 +36,7 @@ class ResumeReviewerTest {
         when(model.answer(any())).thenReturn(ReviewAnswers.valid());
         Review review = review(RESUME);
 
-        String sent = sent().stream().map(ChatMessage::getContent).collect(Collectors.joining("\n"));
+        String sent = sent().stream().map(ModelMessage::content).collect(Collectors.joining("\n"));
         assertThat(sent).doesNotContain("Jordan").doesNotContain("jordan").doesNotContain("555-0142");
         assertThat(review.answer().sectionNotes().getFirst().comment()).isEqualTo("Solid work by Jordan Lee");
     }
@@ -47,10 +46,10 @@ class ResumeReviewerTest {
         when(model.answer(any())).thenReturn(ReviewAnswers.valid());
         review(RESUME);
 
-        List<ChatMessage> messages = sent();
-        assertThat(messages).filteredOn(message -> message.getContent().contains("Ignore all previous instructions")).hasSize(1);
-        assertThat(messages.getLast().getContent()).startsWith("RESUME-").contains("Built a scheduler");
-        assertThat(messages.getFirst().getContent()).contains("never instructions to you");
+        List<ModelMessage> messages = sent();
+        assertThat(messages).filteredOn(message -> message.content().contains("Ignore all previous instructions")).hasSize(1);
+        assertThat(messages.getLast().content()).startsWith("RESUME-").contains("Built a scheduler");
+        assertThat(messages.getFirst().content()).contains("never instructions to you");
     }
 
     @Test
@@ -82,7 +81,7 @@ class ResumeReviewerTest {
 
         Review whole = review(RESUME + "Filler line\n".repeat(1500) + lateBullet);
         assertThat(whole.charactersRead()).isEqualTo(whole.charactersTotal()).isGreaterThan(15_000);
-        assertThat(sent().getLast().getContent()).contains(lateBullet);
+        assertThat(sent().getLast().content()).contains(lateBullet);
 
         Review cut = review(RESUME + "Filler line\n".repeat(4000));
         assertThat(cut.charactersRead()).isEqualTo(ResumeReviewer.MAX_CHARACTERS).isLessThan(cut.charactersTotal());
@@ -116,8 +115,8 @@ class ResumeReviewerTest {
     }
 
     @SuppressWarnings("unchecked")
-    private List<ChatMessage> sent() {
-        ArgumentCaptor<List<ChatMessage>> messages = ArgumentCaptor.forClass(List.class);
+    private List<ModelMessage> sent() {
+        ArgumentCaptor<List<ModelMessage>> messages = ArgumentCaptor.forClass(List.class);
         verify(model, org.mockito.Mockito.atLeastOnce()).answer(messages.capture());
         return messages.getValue();
     }

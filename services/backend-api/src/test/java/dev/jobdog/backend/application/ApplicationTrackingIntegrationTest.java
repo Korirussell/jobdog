@@ -1,6 +1,5 @@
 package dev.jobdog.backend.application;
 
-import com.theokanning.openai.service.OpenAiService;
 import dev.jobdog.backend.resume.StorageService;
 import dev.jobdog.backend.support.IntegrationTest;
 import dev.jobdog.backend.support.TestAccounts;
@@ -35,7 +34,6 @@ class ApplicationTrackingIntegrationTest {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @MockBean private StorageService storage;
-    @MockBean private OpenAiService openAi;
 
     private Account account;
     private UUID job;

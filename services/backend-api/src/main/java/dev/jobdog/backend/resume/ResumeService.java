@@ -2,13 +2,11 @@ package dev.jobdog.backend.resume;
 
 import dev.jobdog.backend.application.ApplicationRepository;
 import dev.jobdog.backend.auth.AuthenticatedUser;
-import dev.jobdog.backend.roast.RoastHistoryRepository;
 import dev.jobdog.backend.user.UserEntity;
 import dev.jobdog.backend.user.UserRepository;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -25,31 +23,22 @@ public class ResumeService {
     private final ResumeRepository resumeRepository;
     private final UserRepository userRepository;
     private final StorageService storageService;
-    private final ResumeParsingService resumeParsingService;
     private final ApplicationContext applicationContext;
     private final ApplicationRepository applicationRepository;
     private final ResumeAnalysisRepository resumeAnalysisRepository;
-    private final RoastHistoryRepository roastHistoryRepository;
-    private final ResumeProfileRepository resumeProfileRepository;
 
     public ResumeService(ResumeRepository resumeRepository,
                          UserRepository userRepository,
                          StorageService storageService,
-                         ResumeParsingService resumeParsingService,
                          ApplicationContext applicationContext,
                          ApplicationRepository applicationRepository,
-                         ResumeAnalysisRepository resumeAnalysisRepository,
-                         RoastHistoryRepository roastHistoryRepository,
-                         ResumeProfileRepository resumeProfileRepository) {
+                         ResumeAnalysisRepository resumeAnalysisRepository) {
         this.resumeRepository = resumeRepository;
         this.userRepository = userRepository;
         this.storageService = storageService;
-        this.resumeParsingService = resumeParsingService;
         this.applicationContext = applicationContext;
         this.applicationRepository = applicationRepository;
         this.resumeAnalysisRepository = resumeAnalysisRepository;
-        this.roastHistoryRepository = roastHistoryRepository;
-        this.resumeProfileRepository = resumeProfileRepository;
     }
 
     @Transactional
@@ -119,11 +108,6 @@ public class ResumeService {
         return new ResumeUploadResponse(saved.getId(), saved.getStatus().name(), saved.getStorageKey(), saved.getUploadedAt());
     }
 
-    @TransactionalEventListener
-    public void handleResumeUploaded(ResumeUploadedEvent event) {
-        resumeParsingService.parseResumeAsync(event.getResumeId(), event.getPdfBytes());
-    }
-
     private byte[] readBytes(MultipartFile file) {
         try {
             return file.getBytes();
@@ -154,8 +138,7 @@ public class ResumeService {
         applicationRepository.detachResume(resumeId);
 
         resumeAnalysisRepository.deleteByResume_Id(resumeId);
-        roastHistoryRepository.deleteByResume_Id(resumeId);
-        resumeProfileRepository.deleteByResume_Id(resumeId);
+        resumeRepository.deleteRetiredRecords(resumeId);
 
         // Best-effort R2 deletion — don't fail the whole operation if storage delete fails
         if (ResumeStorageKeys.isStored(resume.getStorageKey())) {

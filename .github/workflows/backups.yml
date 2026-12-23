@@ -1,0 +1,13 @@
+name: Backups
+
+on:
+  pull_request:
+    paths: ["scripts/backup/**", "services/backend-api/src/main/resources/db/migration/**", ".github/workflows/backups.yml"]
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/backup/test-restore.sh

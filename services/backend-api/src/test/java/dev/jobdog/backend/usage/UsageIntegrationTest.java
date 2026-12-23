@@ -1,6 +1,5 @@
 package dev.jobdog.backend.usage;
 
-import com.theokanning.openai.service.OpenAiService;
 import dev.jobdog.backend.resume.StorageService;
 import dev.jobdog.backend.support.IntegrationTest;
 import dev.jobdog.backend.support.TestAccounts;
@@ -30,7 +29,6 @@ class UsageIntegrationTest {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @MockBean private StorageService storage;
-    @MockBean private OpenAiService openAi;
 
     @Test
     void countsReachTheAdminPageAndHoldNothingAboutThePerson() throws Exception {

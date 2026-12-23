@@ -33,24 +33,6 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    container_name: jobdog-redis
-    restart: unless-stopped
-    logging: *default-logging
-    mem_limit: 96m
-    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
-    volumes:
-      - redis_data:/data
-    networks:
-      - jobdog-network
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
   backend-api:
     build:
       context: ./services/backend-api
@@ -62,10 +44,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     environment:
-      # The box is a 1.8GB t4g.small shared with Postgres/Redis/scraper-worker.
+      # The box is a 1.8GB t4g.small shared with Postgres and the scraper.
       # Without a cap the JVM sizes its default heap off total host RAM and
       # grows until Linux's OOM killer picks it — which happened in production
       # (see the 2026-08-23 incident, dmesg confirmed oom-killer on this
@@ -92,6 +72,7 @@ services:
       APP_MAIL_MODE: ${APP_MAIL_MODE:-OFF}
       APP_MAIL_API_KEY: ${APP_MAIL_API_KEY:-}
       APP_MAIL_FROM: ${APP_MAIL_FROM:-JobDog <no-reply@jobdog.dev>}
+      APP_ALERTS_HOUR_UTC: ${APP_ALERTS_HOUR_UTC:-13}
       APP_LIMIT_ANALYSES_PER_DAY: ${APP_LIMIT_ANALYSES_PER_DAY:-10}
       APP_R2_ENDPOINT: ${APP_R2_ENDPOINT}
       APP_R2_BUCKET: ${APP_R2_BUCKET:-resumes}
@@ -108,8 +89,6 @@ services:
       APP_CORS_ALLOWED_ORIGIN_PROD: ${APP_CORS_ALLOWED_ORIGIN_PROD:-https://jobdog.dev}
       APP_CORS_ALLOWED_ORIGIN_WWW: ${APP_CORS_ALLOWED_ORIGIN_WWW:-https://www.jobdog.dev}
       APP_CORS_ALLOWED_ORIGIN_VERCEL: ${APP_CORS_ALLOWED_ORIGIN_VERCEL:-}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
     ports:
       - "8080:8080"
     networks:
@@ -265,5 +244,4 @@ networks:
 
 volumes:
   postgres_data:
-  redis_data:
   minio_data:
