@@ -22,6 +22,13 @@ type Job struct {
 	RoleCategory           string
 	LocationScope          string
 	SalaryRaw              *string
+	Pay                    *Pay
+	NoSponsorship          bool
+	CitizenshipRequired    bool
+	ClearanceRequired      bool
+	AdvancedDegree         bool
+	EligibilityEvidence    map[string]string
+	FactsVersion           int
 	PostedAt               *time.Time
 	ScrapedAt              time.Time
 	// SourceRepo is the aggregator "owner/repo" this job was parsed from
@@ -29,6 +36,14 @@ type Job struct {
 	// Never persisted — it exists only to give the grad-cohort classifier a
 	// hint when the posting text itself doesn't state a graduation year.
 	SourceRepo string
+}
+
+type Pay struct {
+	Min       float64
+	Max       float64
+	Currency  string
+	Period    string
+	AnnualMin float64
 }
 
 type JobRequirementProfile struct {

@@ -10,6 +10,9 @@ type RoleCategory string
 
 const (
 	RoleCategorySoftware RoleCategory = "SOFTWARE"
+	RoleCategoryDataML   RoleCategory = "DATA_ML"
+	RoleCategorySecurity RoleCategory = "SECURITY"
+	RoleCategoryIT       RoleCategory = "IT"
 	RoleCategoryQuant    RoleCategory = "QUANT_TRADING"
 	RoleCategoryHardware RoleCategory = "HARDWARE"
 	RoleCategoryProduct  RoleCategory = "PRODUCT_MANAGEMENT"
@@ -32,11 +35,13 @@ var (
 	salesTitlePattern = regexp.MustCompile(`(?i)\baccount\s*(executive|manager)\b|\bsales\s*(development|engineer|representative|manager)\b|\bbusiness\s*development\b|\bcustomer\s*success\b|\bsolutions?\s*consultant\b`)
 )
 
-// softwareTitlePattern is what a software role's title has to say. Deliberately
-// narrower than techTitlePattern: "Engineer" alone, "Systems Engineer",
-// "Analytics Intern" and "Manufacturing Engineer I" are technical titles that
-// are not software.
-var softwareTitlePattern = regexp.MustCompile(`(?i)\b(software|swe|sde|sdet|developer|programmer|devops|sre|site reliability|full[- ]?stack|front[- ]?end|back[- ]?end|mobile|ios|android|web|firmware|embedded|machine learning|ml|ai|data (engineer|scientist|platform)|cloud|platform|infrastructure|cybersecurity|(application|product|network|information) security|security (engineer|software)|research (scientist|engineer)|applied scientist|qa|test automation|computer (science|vision|graphics)|application development|information technology|technology development)\b`)
+var (
+	strongSoftwarePattern = regexp.MustCompile(`(?i)\b(software|swe|sde|sdet|developer|programmer|devops|sre|site reliability|full[- ]?stack|front[- ]?end|back[- ]?end|mobile|ios|android|firmware|embedded|application development)\b`)
+	securityPattern       = regexp.MustCompile(`(?i)\b(cyber\s?security|cyber|(application|product|network|information|cloud|offensive) security|security (engineer|engineering|software|analyst|research|researcher|operations)|penetration test\w*|infosec)\b`)
+	dataPattern           = regexp.MustCompile(`(?i)\b(machine learning|deep learning|ml|ai|artificial intelligence|data (engineer|engineering|science|scientist|platform|analyst|analytics)|(research|applied) scientist|computer vision|nlp|robotics (software|perception))\b`)
+	itPattern             = regexp.MustCompile(`(?i)\b(information technology|help ?desk|desktop support|technology development|systems? administrat\w+)\b|(?-i:\bIT\b)`)
+	weakSoftwarePattern   = regexp.MustCompile(`(?i)\b(web|cloud|platform|infrastructure|qa|test automation|computer (science|graphics)|research engineer)\b`)
+)
 
 // ClassifyRoleCategory buckets a posting by job function using the title only.
 // Descriptions are noisy ("collaborate with Product and Sales") in exactly the
@@ -60,7 +65,15 @@ func ClassifyRoleCategory(title string) RoleCategory {
 		return RoleCategoryProduct
 	case salesTitlePattern.MatchString(title):
 		return RoleCategorySales
-	case softwareTitlePattern.MatchString(title):
+	case strongSoftwarePattern.MatchString(title):
+		return RoleCategorySoftware
+	case securityPattern.MatchString(title):
+		return RoleCategorySecurity
+	case dataPattern.MatchString(title):
+		return RoleCategoryDataML
+	case itPattern.MatchString(title):
+		return RoleCategoryIT
+	case weakSoftwarePattern.MatchString(title):
 		return RoleCategorySoftware
 	default:
 		return RoleCategoryOther

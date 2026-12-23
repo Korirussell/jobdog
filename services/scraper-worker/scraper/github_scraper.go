@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"jobdog/scraper-worker/models"
+	"jobdog/scraper-worker/posting/skills"
 	"jobdog/scraper-worker/repository"
 	"jobdog/scraper-worker/streaming"
 
@@ -82,9 +83,7 @@ func (s *GitHubScraper) ScrapeRepo(ctx context.Context, repo, employmentType str
 			continue
 		}
 
-		job.ExperienceLevel = ClassifyExperienceLevel(job.Title, job.DescriptionText)
-		job.RoleCategory = string(ClassifyRoleCategory(job.Title))
-		job.LocationScope = string(ClassifyLocationScope(job.Location))
+		Enrich(&job)
 		jobID, descriptionAccepted, err := s.repo.UpsertJob(&job)
 		if err != nil {
 			log.Error().Err(err).Str("company", job.Company).Msg("Failed to upsert job")
@@ -104,7 +103,7 @@ func (s *GitHubScraper) ScrapeRepo(ctx context.Context, repo, employmentType str
 		// genuinely ambiguous, and never fatal to the scrape.
 		s.cohorts.Resolve(ctx, jobID, &job)
 
-		required, preferred := ExtractSkills(job.DescriptionText)
+		required, preferred := skills.Extract(job.DescriptionText)
 
 		profile := &models.JobRequirementProfile{
 			JobID:            jobID,
@@ -196,6 +195,7 @@ func (s *GitHubScraper) parseMarkdownTable(content, employmentType, sourceTag st
 	var jobs []models.Job
 
 	lines := strings.Split(content, "\n")
+	lastCompany := ""
 
 	// Some aggregators (SimplifyJobs) write a plain markdown link in the
 	// Application column; others (vansh/Ouckah's repos) wrap an <img> badge in
@@ -219,7 +219,7 @@ func (s *GitHubScraper) parseMarkdownTable(content, employmentType, sourceTag st
 			continue
 		}
 
-		company := stripMarkdownEmphasis(strings.TrimSpace(parts[1]))
+		company := companyOrPrevious(stripMarkdownEmphasis(strings.TrimSpace(parts[1])), &lastCompany)
 		role := stripMarkdownEmphasis(strings.TrimSpace(parts[2]))
 		location := cleanHTMLText(strings.TrimSpace(parts[3]))
 		linkPart := strings.TrimSpace(parts[4])
@@ -274,7 +274,9 @@ func stripMarkdownEmphasis(value string) string {
 // gets stored twice — ON CONFLICT (source_url) never fires because the two
 // tracking-tagged URLs differ. The job identity lives in the path for every
 // ATS we support (Greenhouse, Lever, Ashby, Workday), never the query string,
-// so dropping it is safe and makes cross-aggregator dedup actually work.
+// so dropping it makes cross-aggregator dedup work. The exception is a company
+// page that embeds a board and names the job in the query (?gh_jid=123):
+// identifyingParameters keeps those, or every job on that page becomes one.
 func canonicalizeApplyURL(rawURL string) string {
 	if rawURL == "" {
 		return ""
@@ -283,9 +285,26 @@ func canonicalizeApplyURL(rawURL string) string {
 	if err != nil {
 		return rawURL
 	}
-	parsed.RawQuery = ""
+	parsed.RawQuery = identifyingParameters(parsed.Query()).Encode()
 	parsed.Fragment = ""
 	return parsed.String()
+}
+
+func companyOrPrevious(company string, previous *string) string {
+	if company != "" && company != "↳" {
+		*previous = company
+	}
+	return *previous
+}
+
+func identifyingParameters(query url.Values) url.Values {
+	kept := url.Values{}
+	for _, name := range []string{"gh_jid", "jobId", "job_id", "jobid", "reqId", "req_id", "requisitionId", "pid", "ashby_jid", "lever-id"} {
+		if value := query.Get(name); value != "" {
+			kept.Set(name, value)
+		}
+	}
+	return kept
 }
 
 func (s *GitHubScraper) parseHTMLTable(content, employmentType, sourceTag string) []models.Job {
@@ -303,16 +322,10 @@ func (s *GitHubScraper) parseHTMLTable(content, employmentType, sourceTag string
 			continue
 		}
 
-		company := cleanHTMLText(cells[0][1])
+		company := companyOrPrevious(cleanHTMLText(cells[0][1]), &lastCompany)
 		role := cleanHTMLText(cells[1][1])
 		location := cleanHTMLText(cells[2][1])
 		applyURL := canonicalizeApplyURL(extractApplyURL(cells[3][1]))
-
-		if company == "↳" || company == "" {
-			company = lastCompany
-		} else {
-			lastCompany = company
-		}
 
 		if company == "" || role == "" || applyURL == "" {
 			continue
@@ -354,9 +367,11 @@ func extractApplyURL(cell string) string {
 }
 
 func cleanHTMLText(value string) string {
-	lineBreakRegex := regexp.MustCompile(`(?i)<br\s*/?>`)
+	lineBreakRegex := regexp.MustCompile(`(?i)</?br\s*/?>`)
+	summaryRegex := regexp.MustCompile(`(?is)<summary>.*?</summary>`)
 	tagRegex := regexp.MustCompile(`(?s)<[^>]+>`)
-	value = lineBreakRegex.ReplaceAllString(value, ", ")
+	value = summaryRegex.ReplaceAllString(value, "")
+	value = lineBreakRegex.ReplaceAllString(value, "; ")
 	value = tagRegex.ReplaceAllString(value, "")
 	value = html.UnescapeString(value)
 	value = strings.ReplaceAll(value, "🔥", "")

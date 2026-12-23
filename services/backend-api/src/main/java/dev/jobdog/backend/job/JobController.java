@@ -59,7 +59,14 @@ public class JobController {
             @RequestParam(required = false) Integer gradYear,
             @RequestParam(required = false) String companyTier,
             @RequestParam(required = false) Boolean hasSalary,
-            @RequestParam(required = false) Boolean sweOnly
+            @RequestParam(required = false) Boolean sweOnly,
+            @RequestParam(required = false) String roles,
+            @RequestParam(defaultValue = "false") boolean includeOutsideUs,
+            @RequestParam(defaultValue = "false") boolean hideNoSponsorship,
+            @RequestParam(defaultValue = "false") boolean hideCitizenshipRequired,
+            @RequestParam(defaultValue = "false") boolean hideClearanceRequired,
+            @RequestParam(defaultValue = "false") boolean hideAdvancedDegree,
+            @RequestParam(required = false) Integer minAnnualPay
     ) {
         // Comma-separated on the wire ("NEW_GRAD_COHORT,ENTRY_LEVEL_OPEN") rather than
         // repeated query params — simpler for the frontend to build with URLSearchParams.
@@ -68,7 +75,8 @@ public class JobController {
                 : Arrays.stream(entryTypes.split(",")).map(String::trim).filter(s -> !s.isBlank()).toList();
         JobFilterRequest filter = new JobFilterRequest(
                 page, size, location, remote, company, search, entryTypeList, gradYear, companyTier, hasSalary,
-                sweOnly);
+                sweOnly, roles, includeOutsideUs, hideNoSponsorship, hideCitizenshipRequired,
+                hideClearanceRequired, hideAdvancedDegree, minAnnualPay);
         // Pass userId if authenticated, null otherwise for local matching
         UUID userId = currentUser.get().map(AuthenticatedUser::userId).orElse(null);
         return ResponseEntity.ok(jobService.listActiveJobs(filter, userId));

@@ -20,6 +20,9 @@ public record JobDetailResponse(
         Integer gradYearMin,
         Integer gradYearMax,
         String gradEvidence,
-        String salaryRaw
+        String salaryRaw,
+        String roleCategory,
+        PostingFacts.Eligibility eligibility,
+        PostingFacts.Pay pay
 ) {
 }

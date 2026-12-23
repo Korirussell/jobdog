@@ -14,7 +14,8 @@ import (
 func (r *JobRepository) ActiveSourceJobIDs(source string, ids []string) (map[string]bool, error) {
 	return r.idSet(`
 		SELECT source_job_id FROM jobs
-		WHERE source = $1 AND status = 'ACTIVE' AND source_job_id = ANY($2)
+		WHERE source = $1 AND source_job_id = ANY($2)
+		  AND (status = 'ACTIVE' OR EXISTS (SELECT 1 FROM jobs kept WHERE kept.id = jobs.merged_into AND kept.status = 'ACTIVE'))
 	`, source, pq.Array(ids), len(ids))
 }
 

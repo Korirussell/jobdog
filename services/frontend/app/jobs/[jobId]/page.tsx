@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import { createJobMetadataDescription, fetchJob, getSiteUrl } from '@/lib/public-jobs';
 import { buildJobPostingSchema, serializeJsonLd } from '@/lib/job-posting-schema';
+import EligibilityDetails from '@/components/eligibility/EligibilityDetails';
+import { formatPay } from '@/lib/jobs/pay';
 import JobDetailApplyButton from './JobDetailApplyButton';
 
 export const revalidate = 300;
@@ -76,6 +78,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
     notFound();
   }
 
+  const payLabel = formatPay(job.pay, job.salaryRaw);
   const postedLabel = formatDate(job.postedAt);
   const scrapedLabel = formatDate(job.scrapedAt);
   const jobPostingSchema = buildJobPostingSchema(job, getSiteUrl(`/jobs/${job.jobId}`));
@@ -130,14 +133,19 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
                   Entry Level
                 </span>
               )}
-              {job.salaryRaw && (
-                <span className="border border-emerald-600/30 bg-emerald-50 px-2 py-1 text-emerald-700">{job.salaryRaw}</span>
+              {payLabel ? (
+                <span className="border border-emerald-600/30 bg-emerald-50 px-2 py-1 text-emerald-700">{payLabel}</span>
+              ) : (
+                <span className="border border-black/15 px-2 py-1 text-text-secondary">Pay not listed</span>
               )}
             </div>
+            {job.pay && job.salaryRaw && <p className="mt-2 text-xs text-text-secondary">Pay as written: {job.salaryRaw}</p>}
             <div className="mt-6">
               <JobDetailApplyButton jobId={job.jobId} applyUrl={job.applyUrl} />
             </div>
           </header>
+
+          <EligibilityDetails eligibility={job.eligibility} />
 
           <section className="prose prose-sm max-w-none pt-6 text-text-primary">
             <div className="whitespace-pre-wrap leading-7">{job.description}</div>

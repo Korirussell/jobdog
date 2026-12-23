@@ -23,6 +23,9 @@ public record JobSummaryResponse(
         String entryType,
         Integer gradYearMin,
         Integer gradYearMax,
-        String salaryRaw
+        String salaryRaw,
+        String roleCategory,
+        PostingFacts.Eligibility eligibility,
+        PostingFacts.Pay pay
 ) {
 }

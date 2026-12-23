@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"jobdog/scraper-worker/models"
+	"jobdog/scraper-worker/posting/skills"
 	"jobdog/scraper-worker/repository"
 	"jobdog/scraper-worker/streaming"
 
@@ -144,9 +145,7 @@ func (s *AshbyScraper) ScrapeCompany(ctx context.Context, company, token string)
 			continue
 		}
 
-		job.ExperienceLevel = ClassifyExperienceLevel(job.Title, job.DescriptionText)
-		job.RoleCategory = string(ClassifyRoleCategory(job.Title))
-		job.LocationScope = string(ClassifyLocationScope(job.Location))
+		Enrich(job)
 
 		jobID, descriptionAccepted, err := s.repo.UpsertJob(job)
 		if err != nil {
@@ -163,7 +162,7 @@ func (s *AshbyScraper) ScrapeCompany(ctx context.Context, company, token string)
 		// genuinely ambiguous, and never fatal to the scrape.
 		s.cohorts.Resolve(ctx, jobID, job)
 
-		required, preferred := ExtractSkills(job.DescriptionText)
+		required, preferred := skills.Extract(job.DescriptionText)
 		profile := &models.JobRequirementProfile{
 			JobID:            jobID,
 			RequiredSkills:   required,

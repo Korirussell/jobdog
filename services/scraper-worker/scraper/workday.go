@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"jobdog/scraper-worker/models"
+	"jobdog/scraper-worker/posting/skills"
 	"jobdog/scraper-worker/repository"
 	"jobdog/scraper-worker/streaming"
 
@@ -613,9 +614,7 @@ func (w *WorkdayScraper) fetchDetailAndUpsert(ctx context.Context, board workday
 		return true, nil
 	}
 
-	job.ExperienceLevel = ClassifyExperienceLevel(job.Title, job.DescriptionText)
-	job.RoleCategory = string(ClassifyRoleCategory(job.Title))
-	job.LocationScope = string(ClassifyLocationScope(job.Location))
+	Enrich(job)
 
 	jobID, descriptionAccepted, err := w.repo.UpsertJob(job)
 	if err != nil {
@@ -629,7 +628,7 @@ func (w *WorkdayScraper) fetchDetailAndUpsert(ctx context.Context, board workday
 	// genuinely ambiguous, and never fatal to the scrape.
 	w.cohorts.Resolve(ctx, jobID, job)
 
-	required, preferred := ExtractSkills(job.DescriptionText)
+	required, preferred := skills.Extract(job.DescriptionText)
 	profile := &models.JobRequirementProfile{
 		JobID:            jobID,
 		RequiredSkills:   required,

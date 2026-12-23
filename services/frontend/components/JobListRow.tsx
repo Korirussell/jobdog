@@ -3,6 +3,9 @@
 import { memo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import EligibilityBadges from '@/components/eligibility/EligibilityBadges';
+import type { Eligibility } from '@/lib/jobs/eligibility';
+import { formatPay, type Pay } from '@/lib/jobs/pay';
 
 // Map company names to known domains for logo lookup
 const COMPANY_DOMAINS: Record<string, string> = {
@@ -92,6 +95,8 @@ interface JobListRowProps {
   gradYearMin?: number | null;
   gradYearMax?: number | null;
   salaryRaw?: string | null;
+  pay?: Pay | null;
+  eligibility?: Eligibility | null;
   applyUrl: string;
   detailHref?: string;
   alreadyApplied?: boolean;
@@ -134,6 +139,8 @@ const JobListRow = memo(function JobListRow({
   gradYearMin,
   gradYearMax,
   salaryRaw,
+  pay,
+  eligibility,
   applyUrl,
   detailHref,
   alreadyApplied = false,
@@ -147,6 +154,7 @@ const JobListRow = memo(function JobListRow({
   const dateLabel = postedAt ? 'Posted' : 'Added';
   const displayDate = postedAt ?? addedAt;
   const timeLabel = formatTimeAgo(displayDate);
+  const payLabel = formatPay(pay, salaryRaw);
   const isClosed = jobStatus === 'CLOSED';
   const canApply = !isClosed && !alreadyApplied;
 
@@ -268,13 +276,15 @@ const JobListRow = memo(function JobListRow({
                   <span className="font-bold text-primary">New Grad</span>
                 </>
               ) : null}
-              {salaryRaw && (
+              {payLabel && (
                 <>
                   <span className="text-black/20">·</span>
-                  <span className="font-bold text-emerald-700">{salaryRaw}</span>
+                  <span className="font-bold text-emerald-700" title={salaryRaw ?? undefined}>{payLabel}</span>
                 </>
               )}
             </div>
+
+            <EligibilityBadges eligibility={eligibility} />
 
             {/* Tech stack tags */}
             {techStack.length > 0 && (
@@ -374,6 +384,8 @@ const JobListRow = memo(function JobListRow({
   prev.gradYearMin === next.gradYearMin &&
   prev.gradYearMax === next.gradYearMax &&
   prev.salaryRaw === next.salaryRaw &&
+  prev.pay === next.pay &&
+  prev.eligibility === next.eligibility &&
   prev.matchPercentage === next.matchPercentage &&
   prev.matchPercentile === next.matchPercentile &&
   prev.techStack === next.techStack

@@ -61,18 +61,46 @@ jobs:
 
   test-scraper-worker:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: jobdog_test
+          POSTGRES_USER: jobdog
+          POSTGRES_PASSWORD: jobdog
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobdog" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://jobdog:jobdog@localhost:5432/jobdog_test?sslmode=disable
+      DRY_RUN_DATABASE_URL: postgres://jobdog:jobdog@localhost:5432/jobdog_dryrun?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25"
           cache-dependency-path: services/scraper-worker/go.sum
+      - name: Create the databases
+        working-directory: services/backend-api/src/main/resources/db/migration
+        run: |
+          psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE jobdog_dryrun'
+          for url in "$TEST_DATABASE_URL" "$DRY_RUN_DATABASE_URL"; do
+            for file in $(ls V*.sql | sort -V); do
+              psql "$url" -q -v ON_ERROR_STOP=1 -1 -f "$file"
+            done
+          done
       - name: go vet + test
         working-directory: services/scraper-worker
         run: |
           go build ./...
           go vet ./...
           go test ./...
+      - name: Dry run on live listings
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 15
+        working-directory: services/scraper-worker
+        run: go run ./cmd/dryrun
 
   # Needs the EC2_HOST, EC2_USER and EC2_SSH_KEY repo secrets.
   #

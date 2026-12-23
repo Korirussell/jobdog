@@ -3,11 +3,12 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import TopBar from '@/components/TopBar';
-import FilterBar, { FilterState } from '@/components/FolderTabs';
+import JobFilterBar from '@/components/filters/JobFilterBar';
 import JobListRow from '@/components/JobListRow';
 import Pagination from '@/components/Pagination';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, type ReportVerdict } from '@/lib/api';
+import { activeFilters, describeView, filtersFromQuery, filtersToQuery, withoutFilters, type JobFilters } from '@/lib/jobs/filters';
 import type { JobSummary } from '@/lib/public-jobs';
 
 interface HomePageClientProps {
@@ -28,32 +29,6 @@ function formatSyncTime(dateString: string): string {
   const diffHours = Math.floor(diffMins / 60);
   if (diffHours < 24) return `${diffHours}h ago`;
   return `${Math.floor(diffHours / 24)}d ago`;
-}
-
-// Reads the current filter state out of the URL. The URL is the single source
-// of truth — see the comment on FilterBarProps in FolderTabs.tsx for why: a
-// client-only `useState` here previously filtered only the ~100 jobs fetched
-// for the current page, so a real, existing combination (e.g. New Grad + Class
-// of 2027, which matches roughly 14 of 1,000+ active postings) would routinely
-// show zero results just because none of the 14 landed on that page. Deriving
-// filters from the URL keeps this component and app/page.tsx (which does the
-// actual server-side filtering) reading the same values.
-function filtersFromSearchParams(params: URLSearchParams): FilterState {
-  const tab = params.get('tab') === 'newgrad' ? 'newgrad' : 'intern';
-  const companyTierRaw = params.get('companyTier');
-  const gradYearRaw = params.get('gradYear');
-  return {
-    tab,
-    remote: params.get('remote') === 'true',
-    location: params.get('location') ?? '',
-    hideApplied: params.get('hideApplied') === 'true',
-    companyTier: companyTierRaw === 'ANY' || companyTierRaw === 'FAANG' || companyTierRaw === 'UNICORN' || companyTierRaw === 'NOTABLE' ? companyTierRaw : '',
-    gradYear: tab === 'newgrad' && (gradYearRaw === '2026' || gradYearRaw === '2027') ? gradYearRaw : '',
-    hasSalary: params.get('hasSalary') === 'true',
-    // Absent means on — matches the backend default, so a shared/bookmarked
-    // URL from before this toggle existed still shows the SWE-only view.
-    sweOnly: params.get('sweOnly') !== 'false',
-  };
 }
 
 export default function HomePageClient({ initialJobs, initialTotal, initialLastSync, initialPage, pageSize }: HomePageClientProps) {
@@ -79,61 +54,24 @@ export default function HomePageClient({ initialJobs, initialTotal, initialLastS
   const [closedJobIds, setClosedJobIds] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const filters = useMemo(() => filtersFromSearchParams(searchParams), [searchParams]);
-  const searchQuery = searchParams.get('search') ?? '';
+  const filters = useMemo(() => filtersFromQuery(new URLSearchParams(searchParams)), [searchParams]);
+  const searchQuery = filters.search;
 
   const focusSearch = useCallback(() => {
     searchInputRef.current?.focus();
     searchInputRef.current?.select();
   }, []);
 
-  // Navigates to the current path with `changes` merged into the existing query
-  // string. Page resets to 0 on any filter/search change — staying on page 4 of
-  // the old result set makes no sense once the set itself has changed. `search`
-  // is handled separately (debounced) rather than through this path.
-  const navigateWithFilters = useCallback((changes: Partial<Record<string, string | null>>) => {
-    const next = new URLSearchParams(searchParams.toString());
-    for (const [key, value] of Object.entries(changes)) {
-      if (value == null || value === '') next.delete(key);
-      else next.set(key, value);
-    }
-    next.delete('page');
-    // A hard navigation, not router.push. The App Router's client-side Router
-    // Cache can reuse the previous render of this same route/segment when only
-    // searchParams change — confirmed by observing window.location.href update
-    // correctly via router.push (even combined with router.refresh()) while the
-    // DOM kept showing the previous filter's results. A full navigation forces
-    // app/page.tsx to genuinely re-run server-side with the new searchParams,
-    // at the cost of a full page load instead of a client transition.
-    window.location.href = `${pathname}?${next.toString()}`;
-  }, [pathname, searchParams]);
-
-  const handleFilterChange = useCallback((next: FilterState) => {
-    navigateWithFilters({
-      tab: next.tab === 'newgrad' ? 'newgrad' : null,
-      remote: next.remote ? 'true' : null,
-      location: next.location || null,
-      companyTier: next.companyTier || null,
-      gradYear: next.gradYear || null,
-      hasSalary: next.hasSalary ? 'true' : null,
-      sweOnly: next.sweOnly ? null : 'false',
-      // hideApplied is intentionally excluded — see the render-time filter below.
-    });
-  }, [navigateWithFilters]);
+  // A hard navigation, not router.push: client navigation kept showing the previous filter's results.
+  const showFilters = useCallback((next: JobFilters) => {
+    window.location.href = `${pathname}?${filtersToQuery(next).toString()}`;
+  }, [pathname]);
 
   // hideApplied depends on which jobs *this browser* has applied to, which the
   // backend has no way to filter by for anonymous users — it stays client-side,
   // applied over the page the server already returned.
   const [hideApplied, setHideApplied] = useState(false);
-
-  const handleSearchChange = useCallback((value: string) => {
-    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
-    searchDebounceRef.current = setTimeout(() => {
-      navigateWithFilters({ search: value || null });
-    }, 400);
-  }, [navigateWithFilters]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -263,8 +201,7 @@ export default function HomePageClient({ initialJobs, initialTotal, initialLastS
   const visibleJobs = allJobs.filter((job) =>
     !closedJobIds.has(job.jobId) && !(hideApplied && appliedJobIds.has(job.jobId)));
 
-  const hasActiveFilters = filters.remote || !!filters.location || hideApplied ||
-    !!filters.companyTier || !!filters.gradYear || filters.hasSalary || !!searchQuery;
+  const hasActiveFilters = activeFilters(filters).length > 0 || hideApplied || !!searchQuery;
 
   const totalPages = Math.ceil(totalFromApi / pageSize);
   const rangeFrom = totalFromApi === 0 ? 0 : page * pageSize + 1;
@@ -336,6 +273,7 @@ export default function HomePageClient({ initialJobs, initialTotal, initialLastS
         <h1 className="font-mono text-2xl font-bold text-text-primary sm:text-3xl">
           Intern &amp; New Grad Jobs
         </h1>
+        <p className="mt-1 font-mono text-sm font-bold text-text-primary">{describeView(filters)}</p>
         <p className="mt-1 font-mono text-sm text-text-secondary">
           {totalFromApi > 0 ? `${totalFromApi.toLocaleString()} active positions` : 'No jobs found'}
           {lastSync && ` · synced ${formatSyncTime(lastSync)}`}
@@ -345,15 +283,12 @@ export default function HomePageClient({ initialJobs, initialTotal, initialLastS
       <main className="mx-auto max-w-5xl px-3 sm:px-6">
         {/* Keep the filter/search bar in normal flow (no floating/sticky behavior). */}
         <div className="bg-white">
-          <FilterBar
+          <JobFilterBar
             searchInputRef={searchInputRef}
-            filters={{ ...filters, hideApplied }}
-            onFilterChange={(f) => {
-              setHideApplied(f.hideApplied);
-              handleFilterChange(f);
-            }}
-            initialSearch={searchQuery}
-            onSearchChange={handleSearchChange}
+            filters={filters}
+            hideApplied={hideApplied}
+            onChange={showFilters}
+            onHideAppliedChange={setHideApplied}
           />
         </div>
 
@@ -370,7 +305,7 @@ export default function HomePageClient({ initialJobs, initialTotal, initialLastS
               {searchQuery ? (
                 <><span className="font-bold text-text-primary">{totalFromApi.toLocaleString()}</span> results for "<span className="text-primary">{searchQuery}</span>"</>
               ) : (
-                <><span className="font-bold text-text-primary">{totalFromApi.toLocaleString()}</span> {filters.tab === 'intern' ? 'internships' : 'new grad roles'}{hasActiveFilters && !searchQuery ? ' matching filters' : ''}{totalPages > 1 && <span className="text-text-tertiary"> · showing {rangeFrom.toLocaleString()}–{rangeTo.toLocaleString()}</span>}</>
+                <><span className="font-bold text-text-primary">{totalFromApi.toLocaleString()}</span> jobs{hasActiveFilters ? ' matching your filters' : ''}{totalPages > 1 && <span className="text-text-tertiary"> · showing {rangeFrom.toLocaleString()}–{rangeTo.toLocaleString()}</span>}</>
               )}
             </p>
           )}
@@ -393,9 +328,8 @@ export default function HomePageClient({ initialJobs, initialTotal, initialLastS
             {hasActiveFilters && (
               <button
                 onClick={() => {
-                  if (searchInputRef.current) searchInputRef.current.value = '';
                   setHideApplied(false);
-                  navigateWithFilters({ remote: null, location: null, companyTier: null, gradYear: null, hasSalary: null, search: null });
+                  showFilters(withoutFilters(filters));
                 }}
                 className="mt-5 border-2 border-black bg-primary px-5 py-2 font-mono text-xs font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
               >
@@ -424,6 +358,8 @@ export default function HomePageClient({ initialJobs, initialTotal, initialLastS
                 gradYearMin={job.gradYearMin}
                 gradYearMax={job.gradYearMax}
                 salaryRaw={job.salaryRaw}
+                pay={job.pay}
+                eligibility={job.eligibility}
                 alreadyApplied={appliedJobIds.has(job.jobId)}
                 isSaved={savedJobIds.has(job.jobId)}
                 onApply={handleApply}
