@@ -89,6 +89,11 @@ public class JobController {
      * @param jobId Unique identifier for the job
      * @return Complete job details including full description text
      */
+    @GetMapping("/open-index")
+    public List<JobRepository.OpenJob> openJobs() {
+        return jobService.listOpenJobs();
+    }
+
     @GetMapping("/{jobId}")
     public ResponseEntity<JobDetailResponse> getJob(@PathVariable UUID jobId) {
         return ResponseEntity.ok(jobService.getActiveJob(jobId));

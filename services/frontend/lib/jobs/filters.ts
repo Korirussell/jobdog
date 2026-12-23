@@ -119,9 +119,51 @@ export function filtersToQuery(filters: JobFilters): URLSearchParams {
   return params;
 }
 
+const ENTRY_TYPES: Record<JobTab, string[]> = {
+  intern: ['INTERN'],
+  newgrad: ['NEW_GRAD_COHORT', 'ENTRY_LEVEL_OPEN'],
+};
+
+export interface AlertCriteria extends Record<EligibilityFilter, boolean> {
+  entryTypes: string[];
+  roles: Role[];
+  search?: string;
+  location?: string;
+  companyTier?: string;
+  gradYear?: number;
+  minAnnualPay?: number;
+  remote: boolean;
+  hasSalary: boolean;
+  includeOutsideUs: boolean;
+}
+
+export function filtersToAlert(filters: JobFilters): AlertCriteria {
+  return {
+    entryTypes: ENTRY_TYPES[filters.tab],
+    roles: filters.roles,
+    search: filters.search || undefined,
+    location: filters.location || undefined,
+    companyTier: filters.companyTier || undefined,
+    gradYear: Number(filters.gradYear) || undefined,
+    minAnnualPay: Number(filters.minPay) || undefined,
+    remote: filters.remote,
+    hasSalary: filters.hasSalary,
+    includeOutsideUs: filters.outsideUs,
+    hideNoSponsorship: filters.hideNoSponsorship,
+    hideCitizenshipRequired: filters.hideCitizenshipRequired,
+    hideClearanceRequired: filters.hideClearanceRequired,
+    hideAdvancedDegree: filters.hideAdvancedDegree,
+  };
+}
+
+export function describeAlert(filters: JobFilters): string {
+  const extras = [filters.search && `matching “${filters.search}”`, ...activeFilters(filters).map(({ label }) => label)].filter(Boolean);
+  return [describeView(filters), ...extras].join(', ').slice(0, 200);
+}
+
 export function filtersToApi(filters: JobFilters): URLSearchParams {
   const params = new URLSearchParams();
-  params.set('entryTypes', filters.tab === 'newgrad' ? 'NEW_GRAD_COHORT,ENTRY_LEVEL_OPEN' : 'INTERN');
+  params.set('entryTypes', ENTRY_TYPES[filters.tab].join(','));
   params.set('roles', filters.roles.join(','));
   if (filters.outsideUs) params.set('includeOutsideUs', 'true');
   if (filters.minPay) params.set('minAnnualPay', filters.minPay);

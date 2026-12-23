@@ -52,48 +52,7 @@ public class JobService {
      */
     @Transactional(readOnly = true)
     public JobListResponse listActiveJobs(JobFilterRequest filter, UUID userId) {
-        // Pageable without sort — ordering is handled by COALESCE in the JPQL queries
-        Pageable pageable = PageRequest.of(filter.page(), filter.size());
-
-        List<String> roles = JobRoles.resolve(filter.roles(), filter.sweOnly());
-        boolean rolesActive = !roles.isEmpty();
-        boolean usOnly = !filter.includeOutsideUs() && !Boolean.FALSE.equals(filter.sweOnly());
-        boolean minPayActive = filter.minAnnualPay() != null && filter.minAnnualPay() > 0;
-
-        boolean companyTierActive = filter.companyTier() != null;
-        Set<String> companyTierCompanies = companyTierActive
-                ? CompanyTier.companiesForTier(filter.companyTier())
-                // Hibernate needs a non-empty collection to bind an IN clause; the
-                // filter is inactive here so its contents are never evaluated.
-                : Set.of("__none__");
-
-        boolean entryTypesActive = filter.entryTypes() != null && !filter.entryTypes().isEmpty();
-        List<String> entryTypes = entryTypesActive ? filter.entryTypes() : List.of("__none__");
-
-        Page<JobEntity> jobPage = jobRepository.findByFilters(
-                JobStatus.ACTIVE,
-                filter.location(),
-                filter.remote(),
-                filter.company(),
-                filter.search(),
-                entryTypesActive,
-                entryTypes,
-                filter.gradYear(),
-                companyTierActive,
-                companyTierCompanies,
-                filter.hasSalary(),
-                rolesActive,
-                rolesActive ? roles : List.of("__none__"),
-                usOnly,
-                filter.hideNoSponsorship(),
-                filter.hideCitizenshipRequired(),
-                filter.hideClearanceRequired(),
-                filter.hideAdvancedDegree(),
-                minPayActive,
-                minPayActive ? BigDecimal.valueOf(filter.minAnnualPay()) : BigDecimal.ZERO,
-                Year.now().getValue(),
-                pageable
-        );
+        Page<JobEntity> jobPage = findOpenJobs(filter, Instant.EPOCH);
 
         List<JobSummaryResponse> items = jobPage.getContent()
                 .stream()
@@ -177,6 +136,57 @@ public class JobService {
                 job.getRoleCategory(),
                 job.getFacts().eligibility(),
                 job.getFacts().pay()
+        );
+    }
+
+    public List<JobRepository.OpenJob> listOpenJobs() {
+        return jobRepository.findOpenJobs();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<JobEntity> findOpenJobs(JobFilterRequest filter, Instant addedAfter) {
+        // Pageable without sort — ordering is handled by COALESCE in the JPQL queries
+        Pageable pageable = PageRequest.of(filter.page(), filter.size());
+
+        List<String> roles = JobRoles.resolve(filter.roles(), filter.sweOnly());
+        boolean rolesActive = !roles.isEmpty();
+        boolean usOnly = !filter.includeOutsideUs() && !Boolean.FALSE.equals(filter.sweOnly());
+        boolean minPayActive = filter.minAnnualPay() != null && filter.minAnnualPay() > 0;
+
+        boolean companyTierActive = filter.companyTier() != null;
+        Set<String> companyTierCompanies = companyTierActive
+                ? CompanyTier.companiesForTier(filter.companyTier())
+                // Hibernate needs a non-empty collection to bind an IN clause; the
+                // filter is inactive here so its contents are never evaluated.
+                : Set.of("__none__");
+
+        boolean entryTypesActive = filter.entryTypes() != null && !filter.entryTypes().isEmpty();
+        List<String> entryTypes = entryTypesActive ? filter.entryTypes() : List.of("__none__");
+
+        return jobRepository.findByFilters(
+                JobStatus.ACTIVE,
+                filter.location(),
+                filter.remote(),
+                filter.company(),
+                filter.search(),
+                entryTypesActive,
+                entryTypes,
+                filter.gradYear(),
+                companyTierActive,
+                companyTierCompanies,
+                filter.hasSalary(),
+                rolesActive,
+                rolesActive ? roles : List.of("__none__"),
+                usOnly,
+                filter.hideNoSponsorship(),
+                filter.hideCitizenshipRequired(),
+                filter.hideClearanceRequired(),
+                filter.hideAdvancedDegree(),
+                addedAfter,
+                minPayActive,
+                minPayActive ? BigDecimal.valueOf(filter.minAnnualPay()) : BigDecimal.ZERO,
+                Year.now().getValue(),
+                pageable
         );
     }
 }

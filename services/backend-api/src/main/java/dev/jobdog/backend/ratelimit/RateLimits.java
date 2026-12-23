@@ -12,7 +12,8 @@ public record RateLimits(
         @DefaultValue("5") int emailsPerHour,
         @DefaultValue("10") int uploadsPerHour,
         @DefaultValue("10") int analysesPerDay,
-        @DefaultValue("60") int reportsPerHour
+        @DefaultValue("60") int reportsPerHour,
+        @DefaultValue("120") int usageCountsPerHour
 ) {
 
     private static final String SLOW_DOWN = "Too many attempts. Wait a minute and try again.";
@@ -38,6 +39,10 @@ public record RateLimits(
     public RateLimit analyses() {
         return new RateLimit("analyses", analysesPerDay, Duration.ofDays(1),
                 "You have reached today's limit of " + analysesPerDay + " analyses. Try again tomorrow.");
+    }
+
+    public RateLimit usageCounts() {
+        return new RateLimit("usage", usageCountsPerHour, Duration.ofHours(1), SLOW_DOWN);
     }
 
     public RateLimit reports() {

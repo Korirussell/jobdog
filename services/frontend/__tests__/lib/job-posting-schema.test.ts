@@ -42,6 +42,10 @@ describe('buildJobPostingSchema', () => {
     expect(schema.description).toBe('Build maps.<br>Ship code.');
   });
 
+  it('never claims an end date, because no source states one', () => {
+    expect(buildJobPostingSchema(job(), URL)).not.toHaveProperty('validThrough');
+  });
+
   it('emits nothing for a closed job', () => {
     expect(buildJobPostingSchema(job({ jobStatus: 'CLOSED' }), URL)).toBeNull();
   });

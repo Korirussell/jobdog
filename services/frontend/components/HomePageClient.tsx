@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useRef, useSyncExternalStore, useTransition } from 'react';
+import AlertButton from '@/components/alerts/AlertButton';
 import JobListRow from '@/components/JobListRow';
 import Pagination from '@/components/Pagination';
 import TopBar from '@/components/TopBar';
@@ -75,15 +76,18 @@ export default function HomePageClient({ jobs, total, lastSync, page, pageSize }
           onHideAppliedChange={hideAppliedChoice.write}
         />
 
-        <p role="status" className="border-b border-black/8 py-2 font-mono text-xs text-text-secondary">
-          {updating ? 'Updating…' : total === 0 ? 'No jobs found' : (
-            <>
-              <strong className="text-text-primary">{total.toLocaleString('en-US')}</strong> {total === 1 ? 'job' : 'jobs'}{filtered && ' matching your filters'}
-              {total > pageSize && `, showing ${from.toLocaleString('en-US')} to ${(from + jobs.length - 1).toLocaleString('en-US')}`}
-              {hiddenHere > 0 && `. ${hiddenHere} on this page hidden because you applied`}
-            </>
-          )}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 py-2">
+          <p role="status" className="font-mono text-xs text-text-secondary">
+            {updating ? 'Updating…' : total === 0 ? 'No jobs found' : (
+              <>
+                <strong className="text-text-primary">{total.toLocaleString('en-US')}</strong> {total === 1 ? 'job' : 'jobs'}{filtered && ' matching your filters'}
+                {total > pageSize && `, showing ${from.toLocaleString('en-US')} to ${(from + jobs.length - 1).toLocaleString('en-US')}`}
+                {hiddenHere > 0 && `. ${hiddenHere} on this page hidden because you applied`}
+              </>
+            )}
+          </p>
+          <AlertButton filters={filters} notify={notify} />
+        </div>
 
         <div aria-busy={updating} className={updating ? 'opacity-50' : undefined}>
           {total === 0 && (

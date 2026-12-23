@@ -13,7 +13,7 @@ class LoggingMailer implements Mailer {
     }
 
     @Override
-    public void send(String to, String subject, String text) {
-        LOGGER.info("Email to {}\nSubject: {}\n\n{}", to, subject, text);
+    public void send(MailMessage message) {
+        LOGGER.info("Email to {}\nSubject: {}\n\n{}", message.to(), message.subject(), message.text());
     }
 }

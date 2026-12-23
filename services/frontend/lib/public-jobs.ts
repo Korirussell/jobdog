@@ -61,46 +61,16 @@ export function getSiteUrl(path = '') {
   return path ? `${origin}${path.startsWith('/') ? path : `/${path}`}` : origin;
 }
 
-/**
- * Fetches paginated job listings from the backend API.
- * Used by Server Components for SSR with automatic revalidation.
- * Gracefully handles backend failures by returning empty results.
- * 
- * @param params URL search parameters for filtering (page, size, location, remote, company, search)
- * @param init Optional fetch configuration (headers, cache, revalidation)
- * @returns Paginated job response with items, total count, and last sync timestamp
- */
-export async function fetchJobs(params: URLSearchParams, init?: RequestInit): Promise<JobsResponse> {
-  const qs = params.toString();
-  try {
-    const response = await fetch(`${getApiOrigin()}/api/v1/jobs${qs ? `?${qs}` : ''}`, {
-      ...init,
-      headers: {
-        Accept: 'application/json',
-        ...(init?.headers ?? {}),
-      },
-    });
+export async function fetchJobsOrFail(params: URLSearchParams, init?: RequestInit): Promise<JobsResponse> {
+  const response = await fetch(`${getApiOrigin()}/api/v1/jobs?${params}`, { ...init, headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(`Failed to fetch jobs: ${response.status}`);
+  return response.json();
+}
 
-    if (!response.ok) {
-      throw new Error(`Failed to fetch jobs: ${response.status}`);
-    }
-
-    return response.json();
-  } catch (e) {
-    // Important: this function is used by Server Components (Home + sitemap).
-    // If the backend is down/unreachable, don't crash the whole app—return an empty list.
-    const pageRaw = params.get('page');
-    const sizeRaw = params.get('size');
-    const page = pageRaw ? Number(pageRaw) : 0;
-    const size = sizeRaw ? Number(sizeRaw) : 100;
-    return {
-      items: [],
-      page: Number.isNaN(page) ? 0 : page,
-      size: Number.isNaN(size) ? 100 : size,
-      total: 0,
-      lastSync: undefined,
-    };
-  }
+export async function fetchOpenJobs(init?: RequestInit): Promise<Array<{ jobId: string; postedAt: string | null; addedAt: string }>> {
+  const response = await fetch(`${getApiOrigin()}/api/v1/jobs/open-index`, { ...init, headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(`Failed to fetch the open jobs: ${response.status}`);
+  return response.json();
 }
 
 /**

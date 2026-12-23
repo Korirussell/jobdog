@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { countUsage } from '@/lib/usage';
 
 export default function ShareScoreControls() {
   const { user, updateScoreSharing, updateShareResume } = useAuth();
@@ -28,7 +29,7 @@ export default function ShareScoreControls() {
       <legend className="sr-only">Sharing</legend>
       <label className="flex cursor-pointer items-start gap-2">
         <input type="checkbox" className="mt-0.5" checked={shared}
-          onChange={(event) => { const next = event.target.checked; change(() => updateScoreSharing(next)); }} />
+          onChange={(event) => { const next = event.target.checked; change(async () => { await updateScoreSharing(next); if (next) countUsage('SHARE'); }); }} />
         <span>Share my best score with anyone who has my link</span>
       </label>
       {shared && (

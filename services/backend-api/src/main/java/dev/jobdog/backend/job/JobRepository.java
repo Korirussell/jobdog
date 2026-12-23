@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -53,6 +54,7 @@ public interface JobRepository extends JpaRepository<JobEntity, UUID> {
            "AND (:hideCitizenshipRequired = false OR j.facts.citizenshipRequired = false) " +
            "AND (:hideClearanceRequired = false OR j.facts.clearanceRequired = false) " +
            "AND (:hideAdvancedDegree = false OR j.facts.advancedDegree = false) " +
+           "AND j.createdAt > :addedAfter " +
            "AND (:minPayActive = false OR (j.facts.payCurrency = 'USD' AND j.facts.payAnnualMin >= :minAnnualPay)) " +
            // A cohort-gated posting whose window has already fully passed (e.g.
            // "New Grad 2025" sitting unfiltered in an August 2026 feed) is only
@@ -92,11 +94,24 @@ public interface JobRepository extends JpaRepository<JobEntity, UUID> {
             @Param("hideCitizenshipRequired") boolean hideCitizenshipRequired,
             @Param("hideClearanceRequired") boolean hideClearanceRequired,
             @Param("hideAdvancedDegree") boolean hideAdvancedDegree,
+            @Param("addedAfter") Instant addedAfter,
             @Param("minPayActive") boolean minPayActive,
             @Param("minAnnualPay") BigDecimal minAnnualPay,
             @Param("currentYear") int currentYear,
             Pageable pageable
     );
+
+    @Query("SELECT j.id AS jobId, j.postedAt AS postedAt, j.createdAt AS addedAt FROM JobEntity j "
+            + "WHERE j.status = dev.jobdog.backend.job.JobStatus.ACTIVE ORDER BY j.id")
+    List<OpenJob> findOpenJobs();
+
+    interface OpenJob {
+        UUID getJobId();
+
+        Instant getPostedAt();
+
+        Instant getAddedAt();
+    }
 
     Optional<JobEntity> findByIdAndStatus(UUID id, JobStatus status);
 

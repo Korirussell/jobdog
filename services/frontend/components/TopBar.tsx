@@ -350,6 +350,7 @@ export default function TopBar({ onSearchFocus }: TopBarProps) {
                 { href: '/', label: 'Jobs', icon: '💼' },
                 { href: '/saved', label: 'Saved Jobs', icon: '★' },
                 { href: '/applications', label: 'Applications', icon: '📋' },
+                { href: '/alerts', label: 'Email alerts', icon: '✉' },
               ] },
               { group: 'Resume', items: [
                 { href: '/vault', label: 'Resume Vault', icon: '📁' },

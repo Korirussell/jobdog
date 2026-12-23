@@ -26,11 +26,17 @@ class ResendMailer implements Mailer {
     }
 
     @Override
-    public void send(String to, String subject, String text) {
+    public void send(MailMessage message) {
         client.post()
                 .uri("/emails")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("from", from, "to", List.of(to), "subject", subject, "text", text))
+                .headers(headers -> {
+                    if (message.idempotencyKey() != null) {
+                        headers.set("Idempotency-Key", message.idempotencyKey());
+                    }
+                })
+                .body(Map.of("from", from, "to", List.of(message.to()), "subject", message.subject(),
+                        "text", message.text(), "headers", message.headers()))
                 .retrieve()
                 .toBodilessEntity();
     }
