@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, mock, test } from './support/session';
 
+const CLOSED_JOB = '00000000-0000-4000-8000-000000000009';
+
 async function openAndComeBack(page: Page, job: string) {
   const posting = page.waitForEvent('popup');
   await page.getByRole('button', { name: new RegExp(`^Apply to ${job}`) }).click();
@@ -83,8 +85,13 @@ test('a job that closes after being saved stays on the saved and applied pages',
   await expect(page.getByRole('heading', { name: 'Closed since you saved them' })).toBeVisible();
   await page.goto('/applications');
   await expect(page.getByText('This listing has closed.')).toBeVisible();
-  await page.getByRole('link', { name: 'Frontend Engineer Intern' }).click();
+  await expect(page.getByRole('link', { name: 'Frontend Engineer Intern' })).toHaveAttribute('href', `/jobs/${CLOSED_JOB.replace(/9$/, '2')}`);
+});
+
+test('the page of a closed job explains itself', async ({ page }) => {
+  await page.goto(`/jobs/${CLOSED_JOB}`);
   await expect(page.getByText('This job has closed.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open the original page' })).toBeVisible();
 });
 
 test('a failed save says so and can be tried again', async ({ page, request }) => {

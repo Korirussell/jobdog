@@ -8,6 +8,7 @@ const JOBS = [
   { n: 2, title: 'Frontend Engineer Intern', company: 'Contoso', tab: 'INTERN', role: 'SOFTWARE' },
   { n: 3, title: 'Data Science Intern', company: 'Initech', tab: 'INTERN', role: 'DATA_ML' },
   { n: 4, title: 'Software Engineer, New Grad 2027', company: 'Globex', tab: 'NEW_GRAD_COHORT', role: 'SOFTWARE' },
+  { n: 9, title: 'Closed Intern', company: 'Hooli', tab: 'INTERN', role: 'SOFTWARE', closed: true },
 ];
 
 let state;
@@ -21,9 +22,9 @@ function reset({ resumes = 0 } = {}) {
 }
 reset();
 
-const toJob = ({ n, title, company, tab, role }) => ({
+const toJob = ({ n, title, company, tab, role, closed }) => ({
   jobId: id(n), title, company, location: 'Austin, TX', employmentType: 'INTERNSHIP', postedAt: '2026-12-01T00:00:00Z', scrapedAt: now(),
-  addedAt: '2026-12-01T00:00:00Z', jobStatus: state.closed.has(id(n)) ? 'CLOSED' : 'ACTIVE', applyUrl: `http://localhost:8099/posting/${n}`,
+  addedAt: '2026-12-01T00:00:00Z', jobStatus: closed || state.closed.has(id(n)) ? 'CLOSED' : 'ACTIVE', applyUrl: `http://localhost:8099/posting/${n}`,
   companyTier: null, experienceLevel: null, entryType: tab, gradYearMin: null, gradYearMax: null, salaryRaw: null, roleCategory: role,
   eligibility: { noSponsorship: false, citizenshipRequired: false, clearanceRequired: false, advancedDegree: false, evidence: {} },
   pay: null, description: 'Build things.',
@@ -59,7 +60,7 @@ const routes = [
     const tabs = (query.get('entryTypes') ?? '').split(',');
     const roles = (query.get('roles') ?? 'SOFTWARE').split(',');
     const search = (query.get('search') ?? '').toLowerCase();
-    const items = JOBS.filter((job) => tabs.includes(job.tab) && roles.includes(job.role) && `${job.title} ${job.company}`.toLowerCase().includes(search)).map(toJob);
+    const items = JOBS.filter((job) => !job.closed && tabs.includes(job.tab) && roles.includes(job.role) && `${job.title} ${job.company}`.toLowerCase().includes(search)).map(toJob);
     return { items, page: 0, size: 25, total: items.length, lastSync: now() };
   }],
   ['GET', '/api/v1/jobs/:id', ({ params }) => findJob(params[0])],
