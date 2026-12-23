@@ -17,6 +17,7 @@ jobs:
     env:
       BACKEND_URL: http://localhost:8099
       NEXT_PUBLIC_API_URL: http://localhost:8099
+      PLAYWRIGHT_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,5 +29,4 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx vitest run
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
       - run: npx playwright test
