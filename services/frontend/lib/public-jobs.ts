@@ -1,3 +1,6 @@
+import type { Eligibility } from './jobs/eligibility';
+import type { Pay } from './jobs/pay';
+
 export interface JobSummary {
   jobId: string;
   title: string;
@@ -21,13 +24,10 @@ export interface JobSummary {
   gradYearMin: number | null;
   gradYearMax: number | null;
   salaryRaw: string | null;
+  roleCategory?: string;
+  eligibility?: Eligibility;
+  pay?: Pay | null;
 }
-
-// The board defaults to software-only, US-or-remote-only. This is the value
-// buildJobsSearchParams uses when the caller doesn't say otherwise, so pages
-// that haven't been updated for the "show all roles" toggle keep the same
-// (SWE-only) behavior as before the toggle existed.
-export const DEFAULT_SWE_ONLY = true;
 
 export interface JobsResponse {
   items: JobSummary[];
@@ -131,47 +131,6 @@ export async function fetchJob(jobId: string, init?: RequestInit): Promise<JobDe
   }
 
   return response.json();
-}
-
-/**
- * Builds URLSearchParams from filter input object.
- * Only includes parameters with truthy values to keep URLs clean.
- * 
- * @param input Filter criteria object
- * @returns URLSearchParams ready for API request
- */
-export function buildJobsSearchParams(input: {
-  page?: string;
-  size?: string;
-  location?: string;
-  remote?: string;
-  company?: string;
-  search?: string;
-  // Comma-separated, e.g. "NEW_GRAD_COHORT,ENTRY_LEVEL_OPEN" — a job matches if
-  // its entryType is any of these.
-  entryTypes?: string;
-  gradYear?: string;
-  companyTier?: string;
-  hasSalary?: string;
-  // 'true' | 'false'. Backend already defaults to true when the param is
-  // absent, so only send it when the "show all roles" toggle turns it off.
-  sweOnly?: string;
-}) {
-  const params = new URLSearchParams();
-
-  if (input.page) params.set('page', input.page);
-  if (input.size) params.set('size', input.size);
-  if (input.location) params.set('location', input.location);
-  if (input.remote === 'true') params.set('remote', 'true');
-  if (input.company) params.set('company', input.company);
-  if (input.search) params.set('search', input.search);
-  if (input.entryTypes) params.set('entryTypes', input.entryTypes);
-  if (input.gradYear) params.set('gradYear', input.gradYear);
-  if (input.companyTier) params.set('companyTier', input.companyTier);
-  if (input.hasSalary === 'true') params.set('hasSalary', 'true');
-  if (input.sweOnly === 'false') params.set('sweOnly', 'false');
-
-  return params;
 }
 
 export function createJobMetadataDescription(job: JobDetail) {

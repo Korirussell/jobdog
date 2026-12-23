@@ -29,7 +29,7 @@ func testJob(source string) *models.Job {
 	return &models.Job{
 		Source: source, SourceJobID: id, SourceURL: "https://jobs.example.com/" + id,
 		Title: "Software Engineer Intern", Company: "Acme " + id, Location: "Austin, TX",
-		EmploymentType: "INTERNSHIP", DescriptionText: "Build things. We cannot sponsor visas.",
+		EmploymentType: "INTERNSHIP", DescriptionText: "Build things. We cannot sponsor visas.", Status: "ACTIVE",
 		RoleCategory: "SOFTWARE", LocationScope: "US_OR_REMOTE", FactsVersion: 1,
 	}
 }
