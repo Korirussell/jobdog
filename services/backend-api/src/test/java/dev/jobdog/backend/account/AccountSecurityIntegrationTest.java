@@ -417,6 +417,12 @@ class AccountSecurityIntegrationTest {
                 + "VALUES (gen_random_uuid(), ?, 'VERIFY_EMAIL', ?, now(), now(), now())", userId, userId.toString());
         jdbc.update("INSERT INTO social_identities (id, user_id, provider, subject, created_at, updated_at) "
                 + "VALUES (gen_random_uuid(), ?, 'google', ?, now(), now())", userId, userId.toString());
+        jdbc.update("INSERT INTO email_preferences (user_id, unsubscribe_key) VALUES (?, gen_random_uuid())", userId);
+        jdbc.update("INSERT INTO job_alerts (id, user_id, name, criteria, created_at, updated_at) "
+                + "VALUES (gen_random_uuid(), ?, 'x', '{}', now(), now())", userId);
+        jdbc.update("INSERT INTO alert_digests (id, user_id, day, status, subject) "
+                + "VALUES (gen_random_uuid(), ?, current_date, 'SENT', 'x')", userId);
+        jdbc.update("INSERT INTO alert_deliveries (user_id, job_id) VALUES (?, ?)", userId, jobId);
         return resumeId;
     }
 }

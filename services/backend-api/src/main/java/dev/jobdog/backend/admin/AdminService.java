@@ -59,6 +59,26 @@ public class AdminService {
                 FROM jobs
                 """));
 
+        out.put("weeks", jdbc.queryForList("""
+                SELECT weeks_ago AS "weeksAgo",
+                       (SELECT coalesce(sum(count), 0) FROM usage_counts WHERE event = 'VISIT' AND day > start AND day <= start + 7) AS visits,
+                       (SELECT coalesce(sum(count), 0) FROM usage_counts WHERE event = 'APPLY_CLICK' AND day > start AND day <= start + 7) AS "applyClicks",
+                       (SELECT coalesce(sum(count), 0) FROM usage_counts WHERE event = 'SHARE' AND day > start AND day <= start + 7) AS shares,
+                       (SELECT count(*) FROM users WHERE created_at::date > start AND created_at::date <= start + 7) AS signups,
+                       (SELECT count(*) FROM resumes WHERE uploaded_at::date > start AND uploaded_at::date <= start + 7) AS uploads,
+                       (SELECT count(*) FROM job_alerts WHERE created_at::date > start AND created_at::date <= start + 7) AS alerts
+                FROM (SELECT n AS weeks_ago, current_date - 7 * (n + 1) AS start FROM generate_series(0, 7) n) periods
+                ORDER BY weeks_ago
+                """));
+
+        out.put("returns", jdbc.queryForMap("""
+                SELECT count(*) FILTER (WHERE created_at < now() - interval '7 days')                                                     AS "eligible7d",
+                       count(*) FILTER (WHERE created_at < now() - interval '7 days' AND last_seen_at >= created_at + interval '7 days')   AS "returned7d",
+                       count(*) FILTER (WHERE created_at < now() - interval '30 days')                                                    AS "eligible30d",
+                       count(*) FILTER (WHERE created_at < now() - interval '30 days' AND last_seen_at >= created_at + interval '30 days') AS "returned30d"
+                FROM users
+                """));
+
         List<Map<String, Object>> recent = jdbc.queryForList("""
                 SELECT u.display_name  AS name,
                        u.email         AS email,

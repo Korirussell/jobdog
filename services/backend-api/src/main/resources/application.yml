@@ -73,6 +73,9 @@ app:
     mode: ${APP_MAIL_MODE:OFF}
     api-key: ${APP_MAIL_API_KEY:}
     from: ${APP_MAIL_FROM:JobDog <no-reply@jobdog.dev>}
+  alerts:
+    api-base-url: ${APP_OAUTH_REDIRECT_BASE:http://localhost:8080}
+    send-after-hour-utc: ${APP_ALERTS_HOUR_UTC:13}
   limits:
     analyses-per-day: ${APP_LIMIT_ANALYSES_PER_DAY:10}
   oauth:

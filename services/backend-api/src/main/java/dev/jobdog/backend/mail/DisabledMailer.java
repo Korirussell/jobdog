@@ -13,7 +13,7 @@ class DisabledMailer implements Mailer {
     }
 
     @Override
-    public void send(String to, String subject, String text) {
-        LOGGER.warn("Email is off, so \"{}\" was not sent", subject);
+    public void send(MailMessage message) {
+        LOGGER.warn("Email is off, so \"{}\" was not sent", message.subject());
     }
 }
