@@ -20,6 +20,7 @@ import (
 	"jobdog/scraper-worker/config"
 	"jobdog/scraper-worker/database"
 	"jobdog/scraper-worker/models"
+	"jobdog/scraper-worker/posting/skills"
 	"jobdog/scraper-worker/repository"
 	"jobdog/scraper-worker/scraper"
 	"jobdog/scraper-worker/streaming"
@@ -98,9 +99,7 @@ func main() {
 // a Kafka message instead of an HTTP response.
 func classify(ctx context.Context, jobRepo *repository.JobRepository, cohorts *scraper.CohortResolver, producer *streaming.Producer, posting streaming.RawPosting) error {
 	job := posting.Job
-	job.ExperienceLevel = scraper.ClassifyExperienceLevel(job.Title, job.DescriptionText)
-	job.RoleCategory = string(scraper.ClassifyRoleCategory(job.Title))
-	job.LocationScope = string(scraper.ClassifyLocationScope(job.Location))
+	scraper.Enrich(&job)
 
 	jobID, descriptionAccepted, err := jobRepo.UpsertJob(&job)
 	if err != nil {
@@ -114,7 +113,7 @@ func classify(ctx context.Context, jobRepo *repository.JobRepository, cohorts *s
 
 	grad := cohorts.Resolve(ctx, jobID, &job)
 
-	required, preferred := scraper.ExtractSkills(job.DescriptionText)
+	required, preferred := skills.Extract(job.DescriptionText)
 	profile := &models.JobRequirementProfile{
 		JobID:            jobID,
 		RequiredSkills:   required,

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.time.Year;
 import java.util.Map;
 import java.util.List;
@@ -27,15 +28,17 @@ public class JobService {
 
     private final JobRepository jobRepository;
     private final LocalMatchingService localMatchingService;
+    private final MergedJobs mergedJobs;
 
     /**
      * Constructor injection of dependencies (IoC principle).
      * @param jobRepository Data access layer for job entities
      * @param localMatchingService Deterministic matching algorithm for user-job fit
      */
-    public JobService(JobRepository jobRepository, LocalMatchingService localMatchingService) {
+    public JobService(JobRepository jobRepository, LocalMatchingService localMatchingService, MergedJobs mergedJobs) {
         this.jobRepository = jobRepository;
         this.localMatchingService = localMatchingService;
+        this.mergedJobs = mergedJobs;
     }
 
     /**
@@ -52,43 +55,45 @@ public class JobService {
         // Pageable without sort — ordering is handled by COALESCE in the JPQL queries
         Pageable pageable = PageRequest.of(filter.page(), filter.size());
 
-        Page<JobEntity> jobPage;
+        List<String> roles = JobRoles.resolve(filter.roles(), filter.sweOnly());
+        boolean rolesActive = !roles.isEmpty();
+        boolean usOnly = !filter.includeOutsideUs() && !Boolean.FALSE.equals(filter.sweOnly());
+        boolean minPayActive = filter.minAnnualPay() != null && filter.minAnnualPay() > 0;
 
-        // Defaults to true (SWE-only board) unless the frontend's "show all roles"
-        // toggle explicitly sends false — so this is active on effectively every
-        // request, not just ones with an explicit filter set.
-        boolean sweOnly = !Boolean.FALSE.equals(filter.sweOnly());
+        boolean companyTierActive = filter.companyTier() != null;
+        Set<String> companyTierCompanies = companyTierActive
+                ? CompanyTier.companiesForTier(filter.companyTier())
+                // Hibernate needs a non-empty collection to bind an IN clause; the
+                // filter is inactive here so its contents are never evaluated.
+                : Set.of("__none__");
 
-        if (sweOnly || hasFilters(filter)) {
-            boolean companyTierActive = filter.companyTier() != null;
-            Set<String> companyTierCompanies = companyTierActive
-                    ? CompanyTier.companiesForTier(filter.companyTier())
-                    // Hibernate needs a non-empty collection to bind an IN clause; the
-                    // filter is inactive here so its contents are never evaluated.
-                    : Set.of("__none__");
+        boolean entryTypesActive = filter.entryTypes() != null && !filter.entryTypes().isEmpty();
+        List<String> entryTypes = entryTypesActive ? filter.entryTypes() : List.of("__none__");
 
-            boolean entryTypesActive = filter.entryTypes() != null && !filter.entryTypes().isEmpty();
-            List<String> entryTypes = entryTypesActive ? filter.entryTypes() : List.of("__none__");
-
-            jobPage = jobRepository.findByFilters(
-                    JobStatus.ACTIVE,
-                    filter.location(),
-                    filter.remote(),
-                    filter.company(),
-                    filter.search(),
-                    entryTypesActive,
-                    entryTypes,
-                    filter.gradYear(),
-                    companyTierActive,
-                    companyTierCompanies,
-                    filter.hasSalary(),
-                    sweOnly,
-                    Year.now().getValue(),
-                    pageable
-            );
-        } else {
-            jobPage = jobRepository.findByStatusOrderByEffectiveDateDesc(JobStatus.ACTIVE, pageable);
-        }
+        Page<JobEntity> jobPage = jobRepository.findByFilters(
+                JobStatus.ACTIVE,
+                filter.location(),
+                filter.remote(),
+                filter.company(),
+                filter.search(),
+                entryTypesActive,
+                entryTypes,
+                filter.gradYear(),
+                companyTierActive,
+                companyTierCompanies,
+                filter.hasSalary(),
+                rolesActive,
+                rolesActive ? roles : List.of("__none__"),
+                usOnly,
+                filter.hideNoSponsorship(),
+                filter.hideCitizenshipRequired(),
+                filter.hideClearanceRequired(),
+                filter.hideAdvancedDegree(),
+                minPayActive,
+                minPayActive ? BigDecimal.valueOf(filter.minAnnualPay()) : BigDecimal.ZERO,
+                Year.now().getValue(),
+                pageable
+        );
 
         List<JobSummaryResponse> items = jobPage.getContent()
                 .stream()
@@ -125,7 +130,10 @@ public class JobService {
                             job.getEntryType(),
                             job.getGradYearMin() == null ? null : job.getGradYearMin().intValue(),
                             job.getGradYearMax() == null ? null : job.getGradYearMax().intValue(),
-                            job.getSalaryRaw()
+                            job.getSalaryRaw(),
+                            job.getRoleCategory(),
+                            job.getFacts().eligibility(),
+                            job.getFacts().pay()
                     );
                 })
                 .toList();
@@ -144,7 +152,9 @@ public class JobService {
      */
     @Transactional(readOnly = true)
     public JobDetailResponse getActiveJob(UUID jobId) {
-        JobEntity job = jobRepository.findByIdAndStatus(jobId, JobStatus.ACTIVE)
+        JobEntity job = jobRepository.findById(jobId)
+                .map(mergedJobs::currentVersion)
+                .filter(found -> found.getStatus() == JobStatus.ACTIVE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job not found"));
 
         return new JobDetailResponse(
@@ -164,18 +174,10 @@ public class JobService {
                 job.getGradYearMin() == null ? null : job.getGradYearMin().intValue(),
                 job.getGradYearMax() == null ? null : job.getGradYearMax().intValue(),
                 job.getGradEvidence(),
-                job.getSalaryRaw()
+                job.getSalaryRaw(),
+                job.getRoleCategory(),
+                job.getFacts().eligibility(),
+                job.getFacts().pay()
         );
-    }
-
-    private boolean hasFilters(JobFilterRequest filter) {
-        return filter.location() != null ||
-               filter.remote() != null ||
-               filter.company() != null ||
-               filter.search() != null ||
-               (filter.entryTypes() != null && !filter.entryTypes().isEmpty()) ||
-               filter.gradYear() != null ||
-               filter.companyTier() != null ||
-               Boolean.TRUE.equals(filter.hasSalary());
     }
 }

@@ -26,6 +26,7 @@ import (
 // scrapers bundles the per-platform scrapers a scrape cycle needs. Grouping
 // them avoids a five-parameter signature on every function below.
 type scrapers struct {
+	repo       *repository.JobRepository
 	github     *scraper.GitHubScraper
 	workday    *scraper.WorkdayScraper
 	greenhouse *scraper.GreenhouseScraper
@@ -54,7 +55,21 @@ func main() {
 
 	jobRepo := repository.NewJobRepository(db)
 
+	// Start health check server
+	http.HandleFunc("/health", health.HealthHandler(db.DB))
+	go func() {
+		log.Info().Msg("Starting health check server on :8081")
+		if err := http.ListenAndServe(":8081", nil); err != nil {
+			log.Error().Err(err).Msg("Health check server failed")
+		}
+	}()
+
+	if err := jobRepo.WaitForSchema(context.Background()); err != nil {
+		log.Fatal().Err(err).Msg("Database schema is not ready")
+	}
+
 	s := scrapers{
+		repo:       jobRepo,
 		github:     scraper.NewGitHubScraper(jobRepo),
 		workday:    scraper.NewWorkdayScraper(jobRepo),
 		greenhouse: scraper.NewGreenhouseScraper(jobRepo),
@@ -114,6 +129,10 @@ func main() {
 	urlChecker := scraper.NewURLChecker(jobRepo)
 
 	runCleanupCycle := func() {
+		if err := scraper.RefreshOldFacts(context.Background(), jobRepo); err != nil {
+			log.Error().Err(err).Msg("Failed to refresh facts on stored jobs")
+		}
+
 		// A job stops getting re-upserted (and its scraped_at stops advancing)
 		// the moment it disappears from its company's board listing — that
 		// listing is re-fetched every 2h (see the scrape cron above). A day's
@@ -143,10 +162,8 @@ func main() {
 			log.Info().Int64("reclassified", reclassified).Int64("closed", closed).Msg("Refreshed role categories")
 		}
 
-		if closed, err := jobRepo.CloseDuplicateActiveJobs(); err != nil {
-			log.Error().Err(err).Msg("Failed to close duplicate active jobs")
-		} else {
-			log.Info().Int64("count", closed).Msg("Closed duplicate active jobs")
+		if err := scraper.MergeDuplicates(jobRepo); err != nil {
+			log.Error().Err(err).Msg("Failed to merge duplicate jobs")
 		}
 
 		if purged, err := jobRepo.PurgeOldClosedJobs(30 * 24 * time.Hour); err != nil {
@@ -183,15 +200,6 @@ func main() {
 	// since the URL liveness pass alone is a full pass over every active
 	// job's apply URL and shouldn't hold up the health check server below.
 	go runCleanupCycle()
-
-	// Start health check server
-	http.HandleFunc("/health", health.HealthHandler(db.DB))
-	go func() {
-		log.Info().Msg("Starting health check server on :8081")
-		if err := http.ListenAndServe(":8081", nil); err != nil {
-			log.Error().Err(err).Msg("Health check server failed")
-		}
-	}()
 
 	// Run once immediately on startup rather than waiting up to 2h for the
 	// first cron tick.
@@ -293,9 +301,17 @@ func runScrapeCycle(ctx context.Context, cfg *config.Config, s scrapers, label s
 	pool.Shutdown()
 	log.Info().Str("cycle", label).Msg("Configured sources completed")
 
+	mergeDuplicates(s)
 	discoverAndPollNewBoards(ctx, cfg, s, aggregatorJobs, label)
+	mergeDuplicates(s)
 
 	log.Info().Str("cycle", label).Msg("Scrape cycle completed")
+}
+
+func mergeDuplicates(s scrapers) {
+	if err := scraper.MergeDuplicates(s.repo); err != nil {
+		log.Error().Err(err).Msg("Failed to merge duplicate jobs")
+	}
 }
 
 // discoverAndPollNewBoards finds ATS boards referenced by this cycle's

@@ -22,11 +22,18 @@ public record JobFilterRequest(
         String companyTier,
         // True restricts to postings with a published compensation string.
         Boolean hasSalary,
-        // True restricts to role_category = 'SOFTWARE' and location_scope =
+        // Used only when roles is absent; true restricts to the software roles and location_scope =
         // 'US_OR_REMOTE' — see scraper.RoleCategory / scraper.LocationScope. This is
         // the board's default view; the frontend sends false explicitly for its
         // "show all roles" toggle.
-        Boolean sweOnly
+        Boolean sweOnly,
+        String roles,
+        boolean includeOutsideUs,
+        boolean hideNoSponsorship,
+        boolean hideCitizenshipRequired,
+        boolean hideClearanceRequired,
+        boolean hideAdvancedDegree,
+        Integer minAnnualPay
 ) {
     public JobFilterRequest {
         if (page < 0) page = 0;

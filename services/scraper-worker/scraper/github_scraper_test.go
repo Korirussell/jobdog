@@ -141,3 +141,22 @@ func TestCanonicalizeApplyURL_DedupesAcrossAggregatorTrackingParams(t *testing.T
 		t.Errorf("canonicalizeApplyURL result = %q, want query string stripped", fromSimplify)
 	}
 }
+
+func TestLocationsInCollapsedCellsStaySeparate(t *testing.T) {
+	cell := `<details><summary>3 locations</summary>Palo Alto, CA</br>Seattle, WA</br>Remote in USA</details>`
+	if got, want := cleanHTMLText(cell), "Palo Alto, CA; Seattle, WA; Remote in USA"; got != want {
+		t.Errorf("cleanHTMLText = %q, want %q", got, want)
+	}
+}
+
+func TestApplyLinksKeepTheParameterThatNamesTheJob(t *testing.T) {
+	cases := map[string]string{
+		"https://acme.com/careers?gh_jid=123456&utm_source=Simplify&ref=Simplify": "https://acme.com/careers?gh_jid=123456",
+		"https://boards.greenhouse.io/acme/jobs/123456?utm_source=Simplify#app":   "https://boards.greenhouse.io/acme/jobs/123456",
+	}
+	for raw, want := range cases {
+		if got := canonicalizeApplyURL(raw); got != want {
+			t.Errorf("canonicalizeApplyURL(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}

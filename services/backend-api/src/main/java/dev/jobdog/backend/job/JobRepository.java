@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -46,10 +47,13 @@ public interface JobRepository extends JpaRepository<JobEntity, UUID> {
            "     AND j.gradYearMin <= :gradYear AND j.gradYearMax >= :gradYear)) " +
            "AND (:companyTierActive = false OR LOWER(j.company) IN :companyTierCompanies) " +
            "AND (:hasSalary IS NULL OR :hasSalary = false OR j.salaryRaw IS NOT NULL) " +
-           // Rows written before this classifier existed all default to
-           // SOFTWARE/US_OR_REMOTE (see V19 migration), so this only ever narrows
-           // out rows a title/location keyword pattern actively flagged.
-           "AND (:sweOnly = false OR (j.roleCategory = 'SOFTWARE' AND j.locationScope = 'US_OR_REMOTE')) " +
+           "AND (:rolesActive = false OR j.roleCategory IN :roles) " +
+           "AND (:usOnly = false OR j.locationScope = 'US_OR_REMOTE') " +
+           "AND (:hideNoSponsorship = false OR j.facts.noSponsorship = false) " +
+           "AND (:hideCitizenshipRequired = false OR j.facts.citizenshipRequired = false) " +
+           "AND (:hideClearanceRequired = false OR j.facts.clearanceRequired = false) " +
+           "AND (:hideAdvancedDegree = false OR j.facts.advancedDegree = false) " +
+           "AND (:minPayActive = false OR (j.facts.payCurrency = 'USD' AND j.facts.payAnnualMin >= :minAnnualPay)) " +
            // A cohort-gated posting whose window has already fully passed (e.g.
            // "New Grad 2025" sitting unfiltered in an August 2026 feed) is only
            // still ACTIVE because the company never took it down — it's not a
@@ -68,7 +72,7 @@ public interface JobRepository extends JpaRepository<JobEntity, UUID> {
            "               WHEN j.entryType = 'ENTRY_LEVEL_OPEN' THEN 1 " +
            "               WHEN j.entryType = 'INTERN' THEN 0 " +
            "               ELSE 2 END), " +
-           "         COALESCE(j.postedAt, j.createdAt) DESC")
+           "         COALESCE(j.postedAt, j.createdAt) DESC, j.id")
     Page<JobEntity> findByFilters(
             @Param("status") JobStatus status,
             @Param("location") String location,
@@ -81,7 +85,15 @@ public interface JobRepository extends JpaRepository<JobEntity, UUID> {
             @Param("companyTierActive") boolean companyTierActive,
             @Param("companyTierCompanies") Collection<String> companyTierCompanies,
             @Param("hasSalary") Boolean hasSalary,
-            @Param("sweOnly") boolean sweOnly,
+            @Param("rolesActive") boolean rolesActive,
+            @Param("roles") Collection<String> roles,
+            @Param("usOnly") boolean usOnly,
+            @Param("hideNoSponsorship") boolean hideNoSponsorship,
+            @Param("hideCitizenshipRequired") boolean hideCitizenshipRequired,
+            @Param("hideClearanceRequired") boolean hideClearanceRequired,
+            @Param("hideAdvancedDegree") boolean hideAdvancedDegree,
+            @Param("minPayActive") boolean minPayActive,
+            @Param("minAnnualPay") BigDecimal minAnnualPay,
             @Param("currentYear") int currentYear,
             Pageable pageable
     );

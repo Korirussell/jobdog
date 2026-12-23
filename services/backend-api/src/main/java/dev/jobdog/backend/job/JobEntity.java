@@ -2,12 +2,14 @@ package dev.jobdog.backend.job;
 
 import dev.jobdog.backend.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "jobs")
@@ -89,6 +91,20 @@ public class JobEntity extends BaseEntity {
     /** Set when the posting is found dead; scrapes won't reopen it for 14 days. */
     @Column
     private Instant deadAt;
+
+    @Embedded
+    private PostingFacts facts;
+
+    @Column(insertable = false, updatable = false)
+    private UUID mergedInto;
+
+    public PostingFacts getFacts() {
+        return facts == null ? new PostingFacts() : facts;
+    }
+
+    public UUID getMergedInto() {
+        return mergedInto;
+    }
 
     public String getSource() {
         return source;

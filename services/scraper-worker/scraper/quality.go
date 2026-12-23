@@ -29,7 +29,7 @@ const (
 // role" test on a title. It only has to rule out the plainly unrelated —
 // nurses, drivers, account executives — not decide seniority; that is what
 // the cohort classifier is for.
-var techTitlePattern = regexp.MustCompile(`(?i)\b(software|swe|sde|sdet|engineer|engineering|developer|programmer|devops|sre|site reliability|full[- ]?stack|front[- ]?end|back[- ]?end|data|machine learning|ml|ai|security|cloud|platform|infrastructure|systems?|embedded|firmware|mobile|ios|android|web|computer|research scientist|applied scientist|analytics?|qa|test automation)\b`)
+var techTitlePattern = regexp.MustCompile(`(?i)\b(software|swe|sde|sdet|engineer|engineering|developer|programmer|devops|sre|site reliability|full[- ]?stack|front[- ]?end|back[- ]?end|data|machine learning|ml|ai|security|cyber|cyber ?security|information technology|cloud|platform|infrastructure|systems?|embedded|firmware|mobile|ios|android|web|computer|research scientist|applied scientist|analytics?|qa|test automation)\b`)
 
 // IsTechTitle reports whether a title could plausibly belong to a
 // software/data/engineering role.
