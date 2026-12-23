@@ -90,3 +90,13 @@ func TestMergesChainThroughOneListing(t *testing.T) {
 		t.Fatalf("got %+v", merges)
 	}
 }
+
+func TestPostingsWithoutACompanyNameNeverMergeByListing(t *testing.T) {
+	merges := FindMerges([]Posting{
+		listing("1", "github-a", "https://a.example/1", "↳", "Software Engineer Intern", "Austin, TX"),
+		listing("2", "github-a", "https://b.example/2", "↳", "Software Engineer Intern", "Austin, TX"),
+	})
+	if len(merges) != 0 {
+		t.Errorf("unexpected merges %+v", merges)
+	}
+}

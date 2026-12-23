@@ -160,3 +160,13 @@ func TestApplyLinksKeepTheParameterThatNamesTheJob(t *testing.T) {
 		}
 	}
 }
+
+func TestMarkdownRowsUnderACompanyKeepItsName(t *testing.T) {
+	table := "| Company | Role | Location | Application | Age |\n| --- | --- | --- | --- | --- |\n" +
+		"| **Acme** | Software Engineer Intern | Austin, TX | <a href=\"https://acme.example/1\">Apply</a> | 1d |\n" +
+		"| ↳ | Data Engineer Intern | Austin, TX | <a href=\"https://acme.example/2\">Apply</a> | 1d |\n"
+	jobs := ParseAggregatorReadme(table, "INTERNSHIP", "vanshb03/Summer2027-Internships")
+	if len(jobs) != 2 || jobs[1].Company != "Acme" {
+		t.Fatalf("unexpected jobs %+v", jobs)
+	}
+}

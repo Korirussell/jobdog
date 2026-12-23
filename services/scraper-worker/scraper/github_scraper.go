@@ -195,6 +195,7 @@ func (s *GitHubScraper) parseMarkdownTable(content, employmentType, sourceTag st
 	var jobs []models.Job
 
 	lines := strings.Split(content, "\n")
+	lastCompany := ""
 
 	// Some aggregators (SimplifyJobs) write a plain markdown link in the
 	// Application column; others (vansh/Ouckah's repos) wrap an <img> badge in
@@ -218,7 +219,7 @@ func (s *GitHubScraper) parseMarkdownTable(content, employmentType, sourceTag st
 			continue
 		}
 
-		company := stripMarkdownEmphasis(strings.TrimSpace(parts[1]))
+		company := companyOrPrevious(stripMarkdownEmphasis(strings.TrimSpace(parts[1])), &lastCompany)
 		role := stripMarkdownEmphasis(strings.TrimSpace(parts[2]))
 		location := cleanHTMLText(strings.TrimSpace(parts[3]))
 		linkPart := strings.TrimSpace(parts[4])
@@ -289,6 +290,13 @@ func canonicalizeApplyURL(rawURL string) string {
 	return parsed.String()
 }
 
+func companyOrPrevious(company string, previous *string) string {
+	if company != "" && company != "↳" {
+		*previous = company
+	}
+	return *previous
+}
+
 func identifyingParameters(query url.Values) url.Values {
 	kept := url.Values{}
 	for _, name := range []string{"gh_jid", "jobId", "job_id", "jobid", "reqId", "req_id", "requisitionId", "pid", "ashby_jid", "lever-id"} {
@@ -314,16 +322,10 @@ func (s *GitHubScraper) parseHTMLTable(content, employmentType, sourceTag string
 			continue
 		}
 
-		company := cleanHTMLText(cells[0][1])
+		company := companyOrPrevious(cleanHTMLText(cells[0][1]), &lastCompany)
 		role := cleanHTMLText(cells[1][1])
 		location := cleanHTMLText(cells[2][1])
 		applyURL := canonicalizeApplyURL(extractApplyURL(cells[3][1]))
-
-		if company == "↳" || company == "" {
-			company = lastCompany
-		} else {
-			lastCompany = company
-		}
 
 		if company == "" || role == "" || applyURL == "" {
 			continue

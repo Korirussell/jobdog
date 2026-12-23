@@ -11,4 +11,4 @@ services/scraper-worker/bin/
 *.pem
 *-dump.sql
 SENIOR_ENGINEER_AUDIT.md
-INFRASTRUCTURE_PREP.md
+INFRASTRUCTURE_PREP.md__pycache__/

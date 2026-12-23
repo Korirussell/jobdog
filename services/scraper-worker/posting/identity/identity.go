@@ -117,6 +117,9 @@ func FindMerges(postings []Posting) []Merge {
 			merges = append(merges, Merge{keep, posting.ID, SameRequisition})
 			continue
 		}
+		if strings.HasPrefix(listing, "|") {
+			continue
+		}
 		if keep := byListing[listing]; keep != "" {
 			merges = append(merges, Merge{keep, posting.ID, SameListing})
 			if requisition != "" {
