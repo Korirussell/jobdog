@@ -1,238 +1,70 @@
 # JobDog
 
-**Enterprise-grade job aggregation platform with AI-powered resume analysis and real-time competitive benchmarking.**
+[jobdog.dev](https://jobdog.dev) is a job board for software internships and new grad roles. It collects openings from company job boards and
+community lists every two hours, says who can apply, tracks your applications, and reviews your resume for the kind of job you want.
 
-## Business Value
+## What it does
 
-JobDog is a production microservices platform that solves the internship search problem through intelligent automation:
+- **Jobs.** Filter by role, company, place, pay and graduation year. Hide jobs whose posting says it needs citizenship, a clearance or an
+  advanced degree, or offers no sponsorship. Each of these facts shows the sentence it came from.
+- **Tracking.** Save jobs, record applications made here or elsewhere, keep notes and dates, and download everything as CSV.
+- **Resume review.** Upload a PDF, pick a target, and get the most useful edits first. The score is a range with its parts shown. It is an
+  AI opinion, not a prediction of interviews.
+- **Email alerts.** At most one email a day with new jobs that match a filter. Off until an email provider is configured.
+- **Accounts.** Email, Google or GitHub sign-in, and account deletion that also removes stored resumes.
 
-- **Automated Job Aggregation**: Scrapes 100+ companies across GitHub, Greenhouse, Lever, and Workday APIs every 2 hours
-- **AI Resume Intelligence**: Sub-4-second PDF parsing engine using OpenAI GPT-4o-mini for skill extraction and profile building
-- **Deterministic Matching**: Proprietary algorithm calculating job-candidate fit scores based on skills, experience, and education
-- **Competitive Analytics**: Real-time percentile rankings showing where candidates stand against other applicants
-- **Gamified UX**: Modern Next.js frontend with interactive skill trees, task management, and terminal-style animations
+## How it fits together
 
-## Performance Metrics
-
-- **API Latency**: Sub-100ms average response time for job listings (measured with Redis caching)
-- **Resume Parsing**: 3.8s average end-to-end processing (PDF extraction + OpenAI + database write)
-- **Scraper Throughput**: 10 concurrent workers processing 500+ jobs per cycle
-- **Database**: PostgreSQL with optimized JPQL queries and read-only transaction optimization
-- **Scalability**: Stateless JWT authentication enabling horizontal scaling
-
-## Architecture Overview
-
-### Microservice Stack
-
-```
-┌─────────────────┐      ┌──────────────────┐      ┌─────────────────┐
-│   Next.js 15    │─────▶│  Spring Boot 3   │─────▶│  PostgreSQL 15  │
-│   Frontend      │      │  Backend API     │      │   Database      │
-│   (TypeScript)  │      │  (Java 21)       │      └─────────────────┘
-└─────────────────┘      └──────────────────┘               │
-                                  │                          │
-                                  ▼                          │
-                         ┌──────────────────┐               │
-                         │   Redis Cache    │               │
-                         │  (Match Scores)  │               │
-                         └──────────────────┘               │
-                                                             │
-┌─────────────────┐                                         │
-│  Go Scraper     │─────────────────────────────────────────┘
-│  Worker         │      (Direct PostgreSQL connection)
-│  (Concurrent)   │
-└─────────────────┘
+```mermaid
+flowchart LR
+  Boards[Greenhouse, Lever, Ashby, Workday, GitHub lists] --> Scraper[Go scraper]
+  Scraper --> DB[(PostgreSQL)]
+  DB <--> API[Spring Boot API]
+  API <--> Web[Next.js site]
+  API --> R2[Cloudflare R2: resume files]
+  API --> OpenAI[OpenAI: resume review]
 ```
 
-### Technology Decisions
+| Part | Built with | Runs on |
+|---|---|---|
+| `services/frontend` | Next.js 16, React 19, Tailwind 4 | Vercel |
+| `services/backend-api` | Java 21, Spring Boot 3.3 | Docker on one EC2 server |
+| `services/scraper-worker` | Go | Same server |
+| Database | PostgreSQL 15, migrated by Flyway | Same server |
 
-**Backend API (Java Spring Boot)**
-- **Why Java**: Type safety, mature ecosystem, enterprise-grade Spring framework
-- **Spring Security**: JWT-based stateless authentication with OAuth2 support (Google, GitHub)
-- **Spring Data JPA**: Repository pattern with custom JPQL for complex queries
-- **Async Processing**: `@Async` + `@TransactionalEventListener` for non-blocking resume parsing
-- **Dependency Injection**: Constructor-based IoC throughout entire codebase
+The scraper writes straight to the database. The backend owns the schema and serves everything the site reads. There is no cache server or
+message queue in production.
 
-**Scraper Worker (Go)**
-- **Why Go**: Superior concurrency model for I/O-bound scraping operations
-- **Worker Pool Pattern**: 10 goroutines with context cancellation for graceful shutdown
-- **Rate Limiting**: Token bucket algorithm preventing API throttling
-- **Cron Scheduling**: 2-hour intervals with automatic retry logic
+`services/analytics` and the `streaming` compose profile are an optional experiment with Redpanda and Spark. The site does not use them, and
+they never start unless asked for. See [docs/kafka.md](docs/kafka.md).
 
-**Frontend (Next.js 15)**
-- **Server Components**: ISR with 5-minute revalidation for SEO-optimized job pages
-- **App Router**: File-based routing with dynamic `[jobId]` segments
-- **TypeScript**: Full type safety across API contracts
-- **Tailwind CSS**: Utility-first styling with custom design system
+## Run it
 
-**Infrastructure**
-- **PostgreSQL**: ACID compliance, complex joins, full-text search
-- **Redis**: Caching layer for match score calculations
-- **Cloudflare R2**: S3-compatible object storage for resume PDFs
-- **Docker Compose**: Local development orchestration with health checks
-
-## Key Features
-
-### 1. Real-Time Job Scraping
-- Multi-source aggregation (GitHub Simplify repo, Greenhouse, Lever, Workday)
-- Deduplication via SHA-256 hashing of job URLs
-- Automatic status management (ACTIVE → EXPIRED)
-- Skill extraction using keyword matching
-
-### 2. AI-Powered Resume Analysis
-- PDF text extraction using Apache PDFBox
-- OpenAI GPT-4o-mini structured JSON parsing
-- Extracts: skills array, years of experience, education level
-- Async processing with event-driven architecture
-
-### 3. Intelligent Job Matching
-- Deterministic scoring algorithm (0-100 scale)
-- Weighted factors: skill overlap (60%), experience match (25%), education fit (15%)
-- Cached results in Redis for sub-100ms retrieval
-- Personalized match percentages in job listings
-
-### 4. Competitive Benchmarking
-- Percentile ranking against other applicants
-- Early applicant detection (top 25% time-based bonus)
-- Anonymous leaderboard system
-- Real-time score updates via WebSocket
-
-## API Endpoints
-
-### Public Endpoints
-- `GET /api/v1/jobs` - Paginated job listings with filters (location, remote, company, search)
-- `GET /api/v1/jobs/{jobId}` - Full job details
-
-### Authentication
-- `POST /api/v1/auth/register` - Email/password registration
-- `POST /api/v1/auth/login` - JWT token generation
-- `GET /api/v1/auth/oauth2/authorize/{provider}` - OAuth2 flow (Google, GitHub)
-
-### Resume Management (Auth Required)
-- `POST /api/v1/resumes` - Upload PDF resume (multipart/form-data)
-- `GET /api/v1/resumes` - List user's resumes
-- `DELETE /api/v1/resumes/{resumeId}` - Delete resume
-
-### Applications (Auth Required)
-- `POST /api/v1/jobs/{jobId}/applications` - Apply with resume, get match score
-- `GET /api/v1/applications` - List user's applications with percentile rankings
-
-## Tech Stack Details
-
-**Backend**
-- Java 21 (Virtual Threads ready)
-- Spring Boot 3.3.5
-- Spring Security 6 (JWT + OAuth2)
-- Spring Data JPA + Hibernate
-- Flyway (database migrations)
-- PostgreSQL 15
-- Redis 7
-- Apache PDFBox 3.0
-- OpenAI Java Client
-- AWS SDK v2 (S3-compatible)
-
-**Scraper**
-- Go 1.22
-- `lib/pq` (PostgreSQL driver)
-- `robfig/cron` (scheduling)
-- `zerolog` (structured logging)
-- Custom worker pool implementation
-
-**Frontend**
-- Next.js 15 (App Router)
-- React 19
-- TypeScript 5
-- Tailwind CSS 4
-- Vitest + Playwright (testing)
-
-**DevOps**
-- Docker + Docker Compose
-- Nginx (reverse proxy)
-- AWS EC2 (production deployment)
-- GitHub Actions (CI/CD ready)
-
-## Project Structure
-
-```
-jobdog/
-├── services/
-│   ├── backend-api/
-│   │   └── src/main/java/dev/jobdog/backend/
-│   │       ├── auth/              # JWT + OAuth2 security
-│   │       ├── job/               # Job listings + filtering
-│   │       ├── resume/            # PDF upload + AI parsing
-│   │       ├── application/       # Job applications + matching
-│   │       ├── benchmark/         # Competitive scoring
-│   │       └── config/            # Spring configuration
-│   ├── scraper-worker/
-│   │   ├── scraper/               # GitHub, Greenhouse, Lever, Workday
-│   │   ├── workerpool/            # Concurrent job processing
-│   │   └── main.go                # Cron scheduler entry point
-│   └── frontend/
-│       ├── app/                   # Next.js pages (Server Components)
-│       ├── components/            # React client components
-│       └── lib/                   # API client + utilities
-├── docker-compose.yml             # Local orchestration
-├── .env.example                   # Environment template
-└── README.md
-```
-
-## Quick Start
-
-### Prerequisites
-- Docker & Docker Compose
-- OpenAI API key
-- Cloudflare R2 credentials (optional for local dev)
-
-### Local Development
+Follow [docs/dev-setup.md](docs/dev-setup.md). In short, fill in `.env` and `services/frontend/.env.local`, then:
 
 ```bash
-# 1. Clone and setup environment
-cp .env.example .env
-# Edit .env with your API keys
-
-# 2. Start all services
-docker-compose up --build
-
-# 3. Access services
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:8080
-# PostgreSQL: localhost:5432
+docker compose up -d --build
+cd services/frontend && npm install && npm run dev
 ```
 
-### Production Deployment
+## Test it
 
-```bash
-# Build and deploy to an AWS EC2 instance
-docker-compose -f docker-compose.yml up -d
+| Part | Command |
+|---|---|
+| Frontend | `npx tsc --noEmit`, `npx eslint .`, `npx vitest run`, `npx playwright test` |
+| Backend | `mvn -B test`. Integration tests also run when `TEST_DATABASE_URL` is set |
+| Scraper | `go vet ./...`, `go test ./...` |
 
-# Configure Nginx reverse proxy
-# Point domain to backend:8080 and frontend:3000
-```
+Pull requests run these for the parts they change. A pull request that touches the backend or scraper also runs the scraper's rules on live
+listings without saving anything.
 
-## Development Highlights
+- Job data accuracy: [scripts/job-accuracy](scripts/job-accuracy)
+- Resume review quality: [docs/resume-evaluation.md](docs/resume-evaluation.md)
 
-### Object-Oriented Design
-- **Encapsulation**: Private fields with getter/setter methods in all entities
-- **Abstraction**: `StorageService` interface with `R2StorageService` implementation
-- **Inheritance**: `BaseEntity` superclass providing `id`, `createdAt`, `updatedAt` to all entities
-- **Polymorphism**: Repository interfaces with multiple query method implementations
+## Ship it
 
-### Design Patterns
-- **Repository Pattern**: Spring Data JPA repositories for data access abstraction
-- **Service Layer Pattern**: Business logic separation from controllers
-- **Dependency Injection**: Constructor-based IoC throughout
-- **Event-Driven Architecture**: `@TransactionalEventListener` for async resume processing
-- **Strategy Pattern**: Multiple scraper implementations with common interface
+Pushing to `master` deploys the backend and scraper through GitHub Actions and the site through Vercel. They finish minutes apart, so every
+API change has to work with both the old and the new site.
 
-### Security Best Practices
-- JWT tokens with configurable expiration
-- BCrypt password hashing (strength 10)
-- CORS configuration with whitelist
-- Rate limiting on auth endpoints
-- OAuth2 PKCE flow for third-party login
-- SQL injection prevention via parameterized queries
-
-## License
-
-MIT
+Database backups and the restore steps are in [scripts/backup](scripts/backup). A check every 30 minutes watches the site, the API, the
+certificate and the scraper.

@@ -27,8 +27,8 @@ export default function AuthCallbackPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
       <Image src="/assets/jobdog.png" alt="JobDog" width={80} height={80} className="pixelated mb-8" />
       {failed ? (
-        <div className="w-full max-w-md border-2 border-secondary bg-secondary/10 p-6 text-center">
-          <p role="alert" className="font-mono text-sm font-bold text-secondary">⚠ OAuth login failed. Please try again.</p>
+        <div className="w-full max-w-md border-2 border-black bg-white p-6 text-center">
+          <p role="alert" className="font-mono text-sm font-bold text-red-700">We could not sign you in. Try again.</p>
           <Link href="/login" className="mt-4 inline-block border-2 border-black bg-primary px-6 py-2 font-mono text-sm font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
             Back to login
           </Link>
@@ -38,7 +38,7 @@ export default function AuthCallbackPage() {
         </div>
       ) : (
         <p role="status" className="font-mono text-sm font-bold text-text-secondary">
-          <span className="animate-pulse">█</span> AUTHENTICATING...
+          Signing you in…
         </p>
       )}
     </div>

@@ -26,8 +26,8 @@ export default function JobFilterBar({ filters, hideApplied, onChange, onHideApp
   };
 
   return (
-    <div className="border-b border-black/10 bg-white">
-      <div className="space-y-3 px-2 py-3">
+    <div className="mt-4 border-2 border-black bg-white">
+      <div className="space-y-3 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1.5" role="group" aria-label="Kind of job">
             <Choice selected={filters.tab === 'intern'} onClick={() => change({ tab: 'intern', gradYear: '' })}>Internships</Choice>
@@ -45,14 +45,14 @@ export default function JobFilterBar({ filters, hideApplied, onChange, onHideApp
           <SearchBox value={filters.search} onSearch={(search) => change({ search })} inputRef={searchInputRef} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Roles">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0" role="group" aria-label="Roles">
           <span className="mr-1 font-mono text-xs font-bold text-text-secondary">Roles</span>
           {ROLES.map(({ value, label }) => (
             <Choice key={value} selected={filters.roles.includes(value)} onClick={() => toggleRole(value)}>{label}</Choice>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Companies">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0" role="group" aria-label="Companies">
           <span className="mr-1 font-mono text-xs font-bold text-text-secondary">Companies</span>
           {TIERS.map(({ value, label, hint }) => (
             <Choice key={value || 'all'} title={hint} selected={filters.companyTier === value} onClick={() => change({ companyTier: value })}>{label}</Choice>

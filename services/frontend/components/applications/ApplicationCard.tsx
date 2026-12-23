@@ -12,7 +12,7 @@ interface ApplicationCardProps {
   onDelete: () => void;
 }
 
-const FIELD = 'mt-1 min-h-10 w-full border border-black/40 bg-white px-2 text-sm font-normal text-text-primary focus:border-black';
+const FIELD = 'mt-1 min-h-10 w-full min-w-0 border border-black/40 bg-white px-2 text-sm font-normal text-text-primary focus:border-black';
 const LABEL = 'block font-mono text-xs font-bold text-text-secondary';
 
 export default function ApplicationCard({ application, resumes, failure, onChange, onDelete }: ApplicationCardProps) {
@@ -38,8 +38,8 @@ export default function ApplicationCard({ application, resumes, failure, onChang
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        <label className={LABEL}>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <label className={`${LABEL} col-span-2 sm:col-span-1`}>
           Status
           <select value={status} onChange={(event) => onChange({ status: event.target.value as ApplicationStatus })} className={FIELD}>
             {STATUSES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
@@ -57,7 +57,7 @@ export default function ApplicationCard({ application, resumes, failure, onChang
           Next date
           <input type="date" value={deadline ?? ''} onChange={(event) => onChange(event.target.value ? { deadline: event.target.value } : { clearDeadline: true })} className={FIELD} />
         </label>
-        <label className={`${LABEL} sm:col-span-3`}>
+        <label className={`${LABEL} col-span-2 sm:col-span-3`}>
           Notes
           <textarea key={notes} defaultValue={notes ?? ''} rows={1} maxLength={5000} className={`${FIELD} py-2`}
             onBlur={(event) => {

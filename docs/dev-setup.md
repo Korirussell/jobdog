@@ -4,7 +4,7 @@ Two env files, both git-ignored. You are given the values privately (never commi
 
 | File | Used by | Location |
 |---|---|---|
-| `.env` | docker compose (backend, scraper, Postgres, Redis) | repo root |
+| `.env` | docker compose (backend, scraper, Postgres) | repo root |
 | `.env.local` | Next.js frontend | `services/frontend/` |
 
 ## 1. Root `.env`
@@ -49,7 +49,7 @@ To browse real job data without running the backend, point `NEXT_PUBLIC_API_URL`
 ## 3. Run it
 
 ```bash
-docker compose up -d --build     # postgres, redis, backend (port 8080), scraper
+docker compose up -d --build     # postgres, backend (port 8080), scraper
 cd services/frontend
 npm install
 npm run dev                      # http://localhost:3000

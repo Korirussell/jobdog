@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import SiteFooter from "@/components/SiteFooter";
@@ -66,12 +65,10 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} bg-background antialiased`}
       >
-        <ErrorBoundary>
-          <AuthProvider>
-            {children}
-            <SiteFooter />
-          </AuthProvider>
-        </ErrorBoundary>
+        <AuthProvider>
+          {children}
+          <SiteFooter />
+        </AuthProvider>
         {/* Cookie-less visitor analytics (page views, referrers, countries). Shows up once
             Analytics is enabled for the project in the Vercel dashboard. */}
         <SiteAnalytics />

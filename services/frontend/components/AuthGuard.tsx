@@ -8,14 +8,6 @@ interface AuthGuardProps {
   children: React.ReactNode;
 }
 
-/**
- * Renders children only when authenticated.
- * While auth is resolving, renders a loading skeleton.
- * When unauthenticated, redirects to /login.
- *
- * IMPORTANT: wrap only the page *content* with this, not the entire page
- * (TopBar is rendered outside so the user always has home navigation).
- */
 export default function AuthGuard({ children }: AuthGuardProps) {
   const { isAuthenticated, loading } = useAuth();
   const router = useRouter();
@@ -26,15 +18,7 @@ export default function AuthGuard({ children }: AuthGuardProps) {
     }
   }, [loading, isAuthenticated, router]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-32">
-        <p className="font-mono text-sm text-text-secondary">
-          <span className="animate-pulse">█</span> AUTHENTICATING...
-        </p>
-      </div>
-    );
-  }
+  if (loading) return <p role="status" className="py-32 text-center text-sm text-text-secondary">Checking that you are signed in…</p>;
 
   if (!isAuthenticated) {
     return null;

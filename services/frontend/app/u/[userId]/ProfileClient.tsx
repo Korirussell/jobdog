@@ -38,7 +38,7 @@ function ScoreRing({ score, size = 96 }: { score: number; size?: number }) {
       </svg>
       <div className="absolute text-center">
         <p className={`font-mono text-2xl font-bold leading-none ${tier.color}`}>{display}</p>
-        <p className="font-mono text-[10px] text-text-tertiary">/100</p>
+        <p className="font-mono text-xs text-text-tertiary">/100</p>
       </div>
     </div>
   );
@@ -58,14 +58,14 @@ function AtsView({ score }: { score: NonNullable<PublicProfile['topScore']> }) {
   return (
     <div className="space-y-4">
       <div className="border-2 border-black/10 p-5">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-tertiary">What our AI read from the resume</p>
+        <p className="font-mono text-xs font-bold uppercase tracking-wider text-text-tertiary">What our AI read from the resume</p>
         <div className="mt-4 space-y-3">
           {sections ? fields.map(({ key, label }) => {
             const val = sections[key];
             if (!val || (Array.isArray(val) && val.length === 0)) return null;
             return (
               <div key={key} className="border border-black/8 p-3">
-                <p className="mb-1.5 font-mono text-[10px] font-bold uppercase text-text-tertiary">{label}</p>
+                <p className="mb-1.5 font-mono text-xs font-bold uppercase text-text-tertiary">{label}</p>
                 {Array.isArray(val) ? (
                   <ul className="space-y-1">
                     {val.map((item, i) => (
@@ -86,7 +86,7 @@ function AtsView({ score }: { score: NonNullable<PublicProfile['topScore']> }) {
       </div>
       {score.atsIssues && score.atsIssues.length > 0 && (
         <div className="border border-orange-200 bg-orange-50 p-4">
-          <p className="mb-2 font-mono text-[10px] font-bold uppercase text-orange-700">Text problems</p>
+          <p className="mb-2 font-mono text-xs font-bold uppercase text-orange-700">Text problems</p>
           <ul className="space-y-1.5">
             {score.atsIssues.map((issue, i) => (
               <li key={i} className="flex items-start gap-2 font-mono text-xs text-orange-800">
@@ -133,12 +133,12 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
             {/* Header */}
             <div className="flex items-start justify-between">
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-tertiary">JobDog Profile</p>
+                <p className="font-mono text-xs font-bold uppercase tracking-wider text-text-tertiary">JobDog Profile</p>
                 <h1 className="mt-1 font-mono text-2xl font-bold text-text-primary">{profile.displayName}</h1>
               </div>
               <button
                 onClick={handleCopyLink}
-                className="flex items-center gap-1.5 border border-black/20 bg-white px-3 py-1.5 font-mono text-[10px] font-bold text-text-secondary transition-colors hover:border-black/40"
+                className="flex items-center gap-1.5 border border-black/20 bg-white px-3 py-1.5 font-mono text-xs font-bold text-text-secondary transition-colors hover:border-black/40"
               >
                 {linkCopied ? '✓ Copied' : '🔗 Copy link'}
               </button>
@@ -206,7 +206,7 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
                 {/* Section scores */}
                 {Object.keys(profile.topScore.sectionScores).length > 0 && (
                   <div className="border-2 border-black/10 p-5">
-                    <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Section Scores</p>
+                    <p className="mb-4 font-mono text-xs font-bold uppercase tracking-wider text-text-tertiary">Section Scores</p>
                     <div className="space-y-3">
                       {Object.entries(profile.topScore.sectionScores).map(([section, score]) => (
                         <div key={section}>
@@ -229,7 +229,7 @@ export default function ProfileClient({ profile }: { profile: PublicProfile | nu
                 {/* Strengths */}
                 {profile.topScore.strengths.length > 0 && (
                   <div className="border-2 border-emerald-200 bg-emerald-50 p-5">
-                    <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700">Strengths</p>
+                    <p className="mb-3 font-mono text-xs font-bold uppercase tracking-wider text-emerald-700">Strengths</p>
                     <ul className="space-y-1.5">
                       {profile.topScore.strengths.map((s, i) => (
                         <li key={i} className="flex items-start gap-2 font-mono text-xs text-text-secondary">

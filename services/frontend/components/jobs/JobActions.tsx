@@ -23,11 +23,11 @@ export default function JobActions({ job, applyUrl, closed }: JobActionsProps) {
       {overlay}
       <div className="flex flex-wrap items-center gap-3">
         <a href={applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => openJob(job)}
-          className={`min-h-11 flex-1 content-center border-2 border-black px-4 text-center font-mono text-sm font-bold ${closed ? 'bg-white text-text-primary' : 'bg-primary shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]'}`}>
+          className={`min-h-11 flex-1 content-center border-2 border-black px-4 py-2.5 text-center font-mono text-sm font-bold ${closed ? 'bg-white text-text-primary' : 'bg-primary shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]'}`}>
           {closed ? 'Open the original page' : 'Apply on the company site'}
         </a>
         {isAuthenticated && (
-          <button type="button" aria-pressed={saved} onClick={() => setSaved(job.jobId, !saved)} className="min-h-11 border-2 border-black bg-white px-4 font-mono text-sm font-bold text-text-primary">
+          <button type="button" aria-pressed={saved} onClick={() => setSaved(job.jobId, !saved)} className="min-h-11 self-stretch border-2 border-black bg-white px-4 font-mono text-sm font-bold text-text-primary">
             {saved ? 'Saved ✓' : 'Save'}
           </button>
         )}

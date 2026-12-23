@@ -14,7 +14,6 @@ export interface JobSummary {
   addedAt: string;
   jobStatus: string;
   applyUrl: string;
-  matchPercentage?: number | null;
   companyTier: string | null;
   experienceLevel: string | null;
   // "NEW_GRAD_COHORT" | "ENTRY_LEVEL_OPEN" | "INTERN" | "EXPERIENCED" | null.

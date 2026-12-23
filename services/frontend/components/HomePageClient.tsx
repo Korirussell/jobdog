@@ -57,14 +57,15 @@ export default function HomePageClient({ jobs, total, lastSync, page, pageSize }
   const from = page * pageSize + 1;
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-background">
       <TopBar onSearchFocus={() => { searchInput.current?.focus(); searchInput.current?.select(); }} />
       {overlay}
 
       <div className="border-b border-black/8 bg-background px-6 py-6 text-center">
         <h1 className="font-mono text-2xl font-bold text-text-primary sm:text-3xl">Intern &amp; New Grad Jobs</h1>
-        <p className="mt-1 font-mono text-sm font-bold text-text-primary">{describeView(filters)}</p>
-        {lastSync && <p className="mt-1 text-sm text-text-secondary">Last checked {timeAgo(lastSync)}</p>}
+        <p className="mx-auto mt-2 max-w-xl text-sm text-text-secondary">
+          Software jobs from company boards and community lists, checked every two hours.{lastSync && ` Last check ${timeAgo(lastSync)}.`}
+        </p>
       </div>
 
       <main className="mx-auto max-w-5xl px-3 pb-10 sm:px-6">
@@ -80,7 +81,7 @@ export default function HomePageClient({ jobs, total, lastSync, page, pageSize }
           <p role="status" className="font-mono text-xs text-text-secondary">
             {updating ? 'Updating…' : total === 0 ? 'No jobs found' : (
               <>
-                <strong className="text-text-primary">{total.toLocaleString('en-US')}</strong> {total === 1 ? 'job' : 'jobs'}{filtered && ' matching your filters'}
+                {describeView(filters)}: <strong className="text-text-primary">{total.toLocaleString('en-US')}</strong> {total === 1 ? 'job' : 'jobs'}{filtered && ' matching your filters'}
                 {total > pageSize && `, showing ${from.toLocaleString('en-US')} to ${(from + jobs.length - 1).toLocaleString('en-US')}`}
                 {hiddenHere > 0 && `. ${hiddenHere} on this page hidden because you applied`}
               </>

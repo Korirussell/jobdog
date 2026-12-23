@@ -8,10 +8,9 @@ describe('JobListRow', () => {
     company: 'Google',
     title: 'Software Engineer',
     location: 'Mountain View, CA',
-    employmentType: 'Full-time',
     postedAt: '2026-03-15T14:30:00Z',
     addedAt: '2026-03-15T14:30:00Z',
-    applyUrl: 'https://example.com/job',
+    detailHref: '/jobs/job-123',
   };
 
   it('renders job information correctly', () => {
@@ -22,20 +21,14 @@ describe('JobListRow', () => {
     expect(screen.getByText(/Mountain View, CA/)).toBeInTheDocument();
   });
 
-  it('renders VIEW link with correct href', () => {
+  it('links the title to the job page', () => {
     render(<JobListRow {...mockProps} />);
-
-    const link = screen.getByRole('link', { name: /View Software Engineer at Google/i });
-    expect(link).toHaveAttribute('href', 'https://example.com/job');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByRole('link', { name: 'Software Engineer' })).toHaveAttribute('href', '/jobs/job-123');
   });
 
-  it('renders tech stack when provided', () => {
-    render(<JobListRow {...mockProps} techStack={['React', 'TypeScript']} />);
-
-    expect(screen.getByText('React')).toBeInTheDocument();
-    expect(screen.getByText('TypeScript')).toBeInTheDocument();
+  it('falls back to the first letter when a company has no known logo', () => {
+    render(<JobListRow {...mockProps} company="Umbrella" />);
+    expect(screen.getByText('U')).toBeInTheDocument();
   });
 
   it('shows CLOSED status when job is closed', () => {

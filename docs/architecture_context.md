@@ -1,5 +1,7 @@
 # JobDog Architecture Context
 
+> History: the original design. Matching, benchmarking and Redis were removed. See the [README](../README.md) for what exists today.
+
 JobDog is a backend-first, polyglot microservices platform for scraping internship and early-career software jobs, structuring resume and job data, computing deterministic match scores, and benchmarking applicants against one another.
 
 ## Phase 1 Scope
